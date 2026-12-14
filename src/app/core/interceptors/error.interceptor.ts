@@ -50,13 +50,8 @@ function handleError(
         errorTitle = 'Solicitud Inválida';
         break;
       case 401:
-        if (isAuthSessionRequest(requestUrl)) {
-          showNotification = false;
-          break;
-        }
-        errorMessage = 'Tu sesión ha expirado. Por favor, inicia sesión nuevamente.';
-        errorTitle = 'No Autorizado';
-        handleUnauthorized();
+        // AuthInterceptor intenta renovar la sesión y avisa si de verdad expiró
+        showNotification = false;
         break;
       case 403:
         errorMessage = 'No tienes permisos para realizar esta acción.';
@@ -107,13 +102,6 @@ function handleError(
   return throwError(() => error);
 }
 
-function isAuthSessionRequest(url: string): boolean {
-  return url.includes('/auth/session/')
-    || url.includes('/auth/logout')
-    || url.includes('/auth/login')
-    || url.includes('/auth/validate');
-}
-
 function getBadRequestMessage(errorBody: any): string {
   if (errorBody?.message) {
     return errorBody.message;
@@ -147,8 +135,3 @@ function getServerErrorMessage(errorBody: any): string {
   return 'Error interno del servidor';
 }
 
-function handleUnauthorized(): void {
-  // Aquí podrías implementar lógica para redirigir al login
-  // o limpiar tokens de autenticación
-  // Por ahora, solo mostramos el mensaje
-}
