@@ -30,6 +30,7 @@ import { MatBadgeModule } from '@angular/material/badge';
 import { MatStepperModule } from '@angular/material/stepper';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatDividerModule } from '@angular/material/divider';
+import { FECHA_DMY_PROVIDERS } from './fecha-dmy.adapter';
 
 const MaterialComponents = [
   MatButtonModule,
@@ -64,6 +65,7 @@ const MaterialComponents = [
 ];
 
 @NgModule({
+  providers: FECHA_DMY_PROVIDERS,
   imports: MaterialComponents,
   exports: MaterialComponents,
 })

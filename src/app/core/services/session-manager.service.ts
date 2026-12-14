@@ -410,7 +410,8 @@ export class SessionManagerService {
     // Importar dinámicamente el componente
     import('../../shared/components/session-expired-dialog/session-expired-dialog.component').then(module => {
       this.dialog.open(module.SessionExpiredDialogComponent, {
-        width: '400px',
+        width: '380px',
+        maxWidth: 'calc(100vw - 32px)',
         disableClose: true,
         data: { reason }
       });
