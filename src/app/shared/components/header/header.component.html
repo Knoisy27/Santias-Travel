@@ -26,32 +26,38 @@
           <li class="nav-item">
             <a routerLink="/" class="nav-link" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}"
               (click)="onInicioClick($event)">
+              <mat-icon aria-hidden="true">home</mat-icon>
               Inicio
             </a>
           </li>
           <li class="nav-item">
             <a routerLink="/viajes-grupales" class="nav-link" routerLinkActive="active" (click)="closeMenu()">
+              <mat-icon aria-hidden="true">groups</mat-icon>
               Viajes Grupales
             </a>
           </li>
           <li class="nav-item">
             <a routerLink="/viajes-a-tu-medida" class="nav-link" routerLinkActive="active" (click)="closeMenu()">
+              <mat-icon aria-hidden="true">tune</mat-icon>
               Viajes a tu Medida
             </a>
           </li>
           <li class="nav-item">
             <a routerLink="/sobre-nosotros" class="nav-link" routerLinkActive="active" (click)="closeMenu()">
+              <mat-icon aria-hidden="true">info</mat-icon>
               Nosotros
             </a>
           </li>
           <li class="nav-item">
             <a routerLink="/contacto" class="nav-link" routerLinkActive="active" (click)="closeMenu()">
+              <mat-icon aria-hidden="true">mail</mat-icon>
               Contacto
             </a>
           </li>
           @if (currentUser?.role === 'user') {
             <li class="nav-item">
               <a routerLink="/mi-viaje" class="nav-link" routerLinkActive="active" (click)="closeMenu()">
+                <mat-icon aria-hidden="true">card_travel</mat-icon>
                 Mi viaje
               </a>
             </li>
@@ -70,7 +76,7 @@
               </button>
               
               <!-- Menú desplegable -->
-              @if (isUserMenuOpen()) {
+              @if (isUserMenuOpen() || isMenuOpen()) {
                 <div class="user-menu-dropdown">
                   <div class="user-info">
                     <mat-icon>person</mat-icon>

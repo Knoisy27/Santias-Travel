@@ -146,22 +146,44 @@
   @include menu-colapsado {
     position: fixed;
     top: 0;
-    right: -100%;
-    width: 300px;
+    right: 0;
+    width: min(320px, 86vw);
     height: 100vh;
+    height: 100dvh;
     background-color: vars.$white;
     @include mixins.flex-column;
     justify-content: flex-start;
     align-items: stretch;
-    padding: 80px vars.$spacing-lg vars.$spacing-lg;
-    box-shadow: vars.$shadow-lg;
-    transition: right 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
+    gap: vars.$spacing-md;
+    padding: 72px vars.$spacing-md calc(#{vars.$spacing-md} + env(safe-area-inset-bottom));
+    border-radius: 24px 0 0 24px;
+    box-shadow: -12px 0 32px rgba(vars.$gray-900, 0.18);
     overflow-y: auto;
     z-index: vars.$z-fixed;
+    transform: translateX(110%);
+    visibility: hidden;
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.3s;
+
+    &::before {
+      content: 'Menú';
+      position: absolute;
+      top: 20px;
+      left: vars.$spacing-lg;
+      font-size: vars.$font-size-xs;
+      font-weight: vars.$font-weight-semibold;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: vars.$gray-500;
+    }
 
     &.active {
-      right: 0;
+      transform: none;
+      visibility: visible;
     }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 
@@ -175,7 +197,7 @@
 
   @include menu-colapsado {
     @include mixins.flex-column;
-    gap: vars.$spacing-sm;
+    gap: vars.$spacing-xs;
     width: 100%;
     align-items: stretch;
   }
@@ -196,6 +218,10 @@
       cursor: pointer;
       white-space: nowrap;
       display: block;
+
+      mat-icon {
+        display: none;
+      }
 
       &:hover {
         color: vars.$primary-blue;
@@ -224,19 +250,26 @@
       }
 
       @include menu-colapsado {
-        padding: vars.$spacing-md;
-        font-size: vars.$font-size-lg;
-        border-bottom: 1px solid vars.$gray-100;
-        width: 100%;
-        text-align: left;
-        border-radius: 0;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 48px;
+        padding: 0 vars.$spacing-md;
+        border-radius: 12px;
+        font-size: vars.$font-size-base;
 
-        &:last-child {
-          border-bottom: none;
+        mat-icon {
+          display: block;
+          flex-shrink: 0;
+          color: vars.$gray-500;
         }
 
-        &:hover {
+        &.active {
           background-color: rgba(vars.$primary-blue, 0.1);
+
+          mat-icon {
+            color: vars.$primary-blue;
+          }
         }
       }
 
@@ -251,8 +284,9 @@
 
   @include menu-colapsado {
     width: 100%;
-    padding-top: vars.$spacing-lg;
-    border-top: 1px solid vars.$gray-200;
+    margin-top: auto;
+    padding-top: vars.$spacing-md;
+    border-top: 1px solid vars.$gray-100;
     justify-content: center;
     @include mixins.flex-column;
     gap: vars.$spacing-md;
@@ -311,7 +345,8 @@
 
     @include menu-colapsado {
       flex: 1;
-      min-height: 44px;
+      min-height: 48px;
+      border-radius: 12px;
     }
   }
 
@@ -326,41 +361,21 @@
 // Menu Overlay (Mobile)
 .menu-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(vars.$black, 0.5);
+  inset: 0;
+  height: 100dvh;
+  background-color: rgba(vars.$gray-900, 0.45);
+  backdrop-filter: blur(3px);
   z-index: vars.$z-fixed - 1;
-  opacity: 0;
-  visibility: hidden;
-  transition: all 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
+  animation: aparecer 0.25s ease;
 
   @media (min-width: #{vars.$breakpoint-xl - 80px}) {
     display: none;
   }
 }
 
-// Animaciones para cuando el menú está activo
-.navbar-menu.active + .menu-overlay,
-.menu-overlay {
-  opacity: 1;
-  visibility: visible;
-}
-
-// Animación de entrada del menú
-@keyframes slideInRight {
+@keyframes aparecer {
   from {
-    transform: translateX(100%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-.navbar-menu.active {
-  @include menu-colapsado {
-    animation: slideInRight 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
+    opacity: 0;
   }
 }
 
@@ -511,5 +526,41 @@
   .user-menu-dropdown {
     right: -10px;
     min-width: 180px;
+  }
+}
+
+// En el menú móvil las opciones del usuario van a la vista, sin desplegable.
+@include menu-colapsado {
+  .user-menu-container {
+    width: 100%;
+  }
+
+  .user-menu-trigger {
+    display: none !important;
+  }
+
+  .user-menu-dropdown {
+    position: static;
+    width: 100%;
+    margin: 0;
+    border: none;
+    box-shadow: none;
+
+    .user-info {
+      justify-content: flex-start;
+      border-radius: 12px;
+    }
+
+    .admin-btn,
+    .logout-btn {
+      justify-content: flex-start;
+      min-height: 48px;
+      border-radius: 12px;
+      font-size: vars.$font-size-base;
+    }
+
+    mat-divider {
+      display: none;
+    }
   }
 }

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, effect, inject, signal } from '@angular/core';
 import { CommonModule, TitleCasePipe } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { MaterialModule } from '../../material/material.module';
@@ -25,6 +25,12 @@ export class HeaderComponent implements OnInit {
   isMenuOpen = signal(false);
   isUserMenuOpen = signal(false);
   
+  // Con el menú móvil abierto, la página de fondo no se desplaza.
+  private bloquearFondo = effect(() => {
+    document.body.style.overflow = this.isMenuOpen() ? 'hidden' : '';
+    document.body.classList.toggle('menu-abierto', this.isMenuOpen());
+  });
+
   ngOnInit(): void {
     this.loadAgencyInfo();
   }
@@ -135,6 +141,7 @@ export class HeaderComponent implements OnInit {
    */
   closeUserMenu(): void {
     this.isUserMenuOpen.set(false);
+    this.closeMenu();
   }
 
   /**

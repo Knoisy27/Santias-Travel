@@ -123,3 +123,8 @@
     }
   }
 }
+
+// Con el menú móvil abierto no debe tapar sus botones.
+:host-context(body.menu-abierto) {
+  display: none;
+}
