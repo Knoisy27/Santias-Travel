@@ -35,6 +35,14 @@
       ]
     }
   ],
+  "redirects": [
+    {
+      "source": "/((?!ngsw-worker\\.js$|ngsw\\.json$).*)",
+      "has": [{ "type": "host", "value": "(?:www\\.)?santiastravel\\.cloud" }],
+      "destination": "https://santiastravel.com/$1",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/((?!api|assets|.*\\..*).*)",
