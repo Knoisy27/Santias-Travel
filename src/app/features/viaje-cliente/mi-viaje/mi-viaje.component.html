@@ -1,0 +1,262 @@
+<section class="viaje">
+  <div class="encabezado">
+    @if (panel() === 'acompanantes') {
+      <button type="button" class="texto" (click)="panel.set('viaje')">
+        <span class="material-symbols-outlined">arrow_back</span>
+        Mi viaje
+      </button>
+    }
+    <h1>{{ panel() === 'acompanantes' ? 'Acompañantes' : 'Mi viaje' }}</h1>
+  </div>
+
+  @if (cargando()) {
+    <p class="espera">Cargando tu viaje...</p>
+  } @else if (!detalle()) {
+    <article class="vacio">
+      <span class="material-symbols-outlined">luggage</span>
+      <h2>Sin viaje vigente</h2>
+      <p>Todavía no tienes un viaje asignado. Cuando la agencia te lo asigne, te llega un correo y aparece aquí.</p>
+    </article>
+  } @else if (detalle(); as viaje) {
+    @if (panel() === 'viaje') {
+    <div class="cuadricula">
+    <div class="col-datos">
+    <article class="hero">
+      <div>
+        <div class="titulo">
+          <h2>{{ viaje.destino }}</h2>
+          <span class="pastilla">{{ alcance(viaje) }}</span>
+        </div>
+        <p>{{ viaje.ciclo }} · {{ viaje.hospedaje }}</p>
+        @if (viaje.lineaCambio) {
+          <p class="cambio"><span class="material-symbols-outlined">schedule</span>{{ viaje.lineaCambio }}</p>
+        }
+      </div>
+      <div class="valor">
+        <span>Valor total</span>
+        <strong>{{ pesos(viaje.valorTotal) }}</strong>
+      </div>
+    </article>
+
+    <dl class="datos">
+      <div><dt>Salida</dt><dd>{{ fechaLarga(viaje.fechaSalida) }}</dd></div>
+      <div><dt>Regreso</dt><dd>{{ fechaLarga(viaje.fechaRegreso) }}</dd></div>
+      <div><dt>Ciclo</dt><dd>{{ viaje.ciclo }}</dd></div>
+      <div><dt>Ciudad de salida</dt><dd>{{ viaje.ciudadSalida }}</dd></div>
+      <div><dt>Ciudad destino</dt><dd>{{ viaje.ciudadDestino }}</dd></div>
+      <div><dt>Hospedaje</dt><dd>{{ viaje.hospedaje }}</dd></div>
+      <div><dt>Acomodación</dt><dd>{{ viaje.acomodacionEtiqueta }}</dd></div>
+      <div><dt>Alimentación</dt><dd>{{ alimentacion(viaje) }}</dd></div>
+      <div><dt>Tour</dt><dd>{{ viaje.tour || 'Sin tour' }}</dd></div>
+      <div><dt>Traslado</dt><dd>{{ viaje.trasladoEtiqueta }}</dd></div>
+      <div><dt>Asistencia médica</dt><dd>{{ viaje.asistenciaEtiqueta }}</dd></div>
+      <div><dt>Vuelo de ida / regreso</dt><dd>Ida: {{ viaje.vueloIda ? 'Sí' : 'No' }} · Regreso: {{ viaje.vueloRegreso ? 'Sí' : 'No' }}</dd></div>
+    </dl>
+    </div>
+    <aside class="col-lado">
+    <section class="bloque">
+      <h2>Documentos de la agencia</h2>
+      <button type="button" class="fila" [disabled]="!viaje.cotizacionCargada" (click)="abrir('cotizacion')">
+        <span class="material-symbols-outlined">description</span>
+        <span><strong>Cotización</strong><small>{{ viaje.cotizacionCargada ? 'Disponible para abrir' : 'Aún no disponible' }}</small></span>
+      </button>
+      <button type="button" class="fila" [disabled]="!viaje.estadoCuentaCargado" (click)="abrir('estado-cuenta')">
+        <span class="material-symbols-outlined">receipt_long</span>
+        <span><strong>Estado de cuenta</strong><small>{{ viaje.estadoCuentaCargado ? 'Disponible para abrir' : 'Aún no disponible' }}</small></span>
+      </button>
+      <a class="fila" [routerLink]="['/mi-viaje', viaje.id, 'contrato']">
+        <span class="material-symbols-outlined">draw</span>
+        <span><strong>Contrato</strong><small>{{ viaje.firmado ? 'Firmado' : 'Listo para firmar' }}</small></span>
+      </a>
+      @if (viaje.voucherVisible) {
+        <a class="fila" [routerLink]="['/mi-viaje', viaje.id, 'voucher']">
+          <span class="material-symbols-outlined">confirmation_number</span>
+          <span><strong>Voucher</strong><small>{{ viaje.codigoVoucher }}</small></span>
+        </a>
+      } @else {
+        <div class="fila quieto">
+          <span class="material-symbols-outlined">confirmation_number</span>
+          <span><strong>Voucher</strong><small>Aún no disponible</small></span>
+        </div>
+      }
+    </section>
+    </aside>
+    </div>
+
+    <section class="bloque">
+      <div class="bloque-titulo ancho">
+        <h2>Acompañantes</h2>
+        <div class="acciones-titulo">
+          <button type="button" class="texto" (click)="abrirAcompanantes('fotos')">Fotos del viaje</button>
+          <button type="button" class="texto" (click)="abrirAcompanantes('alta')">
+            <span class="material-symbols-outlined">person_add</span>
+            Agregar acompañante
+          </button>
+        </div>
+      </div>
+      @if (viaje.acompanantes.length === 0) {
+        <p>{{ textoDocumentos(viaje) }}</p>
+      }
+      @for (persona of viaje.acompanantes; track persona.id) {
+        <ng-container *ngTemplateOutlet="personaFotos; context: { $implicit: persona, ancho: true }"></ng-container>
+      }
+    </section>
+    }
+
+    @if (panel() === 'acompanantes') {
+      <div class="pestanas">
+        <button type="button" [class.activa]="pestana() === 'alta'" (click)="pestana.set('alta')">Alta del acompañante</button>
+        <button type="button" [class.activa]="pestana() === 'fotos'" (click)="pestana.set('fotos')">Fotos del viaje</button>
+      </div>
+
+      @if (pestana() === 'alta') {
+        <section class="bloque">
+          <h2>Agregar acompañante</h2>
+          <p>Viaje a {{ viaje.destino }}. Primero guarda los datos; las fotos se suben al final.</p>
+          @if (viaje.alcance === 'INTERNACIONAL') {
+            <span class="pastilla">Viaje internacional</span>
+          }
+          <form class="alta" [formGroup]="form" (ngSubmit)="agregar()">
+            <label>
+              <span>Nombres</span>
+              <input formControlName="nombres" [class.invalido]="mensajeAlta('nombres')">
+              @if (mensajeAlta('nombres'); as texto) { <small>{{ texto }}</small> }
+            </label>
+            <label>
+              <span>Apellidos</span>
+              <input formControlName="apellidos" [class.invalido]="mensajeAlta('apellidos')">
+              @if (mensajeAlta('apellidos'); as texto) { <small>{{ texto }}</small> }
+            </label>
+            <label>
+              <span>Tipo de documento</span>
+              <select formControlName="tipoDocumento" [class.invalido]="mensajeAlta('tipoDocumento')">
+                <option value="" disabled>Elige uno</option>
+                @for (tipo of tipos; track tipo.value) {
+                  <option [value]="tipo.value">{{ tipo.label }}</option>
+                }
+              </select>
+              @if (mensajeAlta('tipoDocumento'); as texto) { <small>{{ texto }}</small> }
+            </label>
+            <label>
+              <span>Número de documento</span>
+              <input formControlName="numeroDocumento" [class.invalido]="mensajeAlta('numeroDocumento')">
+              @if (mensajeAlta('numeroDocumento'); as texto) { <small>{{ texto }}</small> }
+            </label>
+            <label>
+              <span>Fecha de nacimiento</span>
+              <input type="date" formControlName="fechaNacimiento" [max]="hoy" [class.invalido]="mensajeAlta('fechaNacimiento')">
+              @if (mensajeAlta('fechaNacimiento'); as texto) { <small>{{ texto }}</small> }
+            </label>
+            <label>
+              <span>Celular</span>
+              <input formControlName="celular" [class.invalido]="mensajeAlta('celular')">
+              @if (mensajeAlta('celular'); as texto) { <small>{{ texto }}</small> }
+            </label>
+            <label class="ancho">
+              <span>Correo electrónico</span>
+              <input type="email" formControlName="correo" [class.invalido]="mensajeAlta('correo')">
+              @if (mensajeAlta('correo'); as texto) { <small>{{ texto }}</small> }
+            </label>
+            @if (pidePasaporteEnAlta(viaje)) {
+              <label class="ancho">
+                <span>Número de pasaporte</span>
+                <input formControlName="pasaporte" [class.invalido]="mensajeAlta('pasaporte')">
+                @if (mensajeAlta('pasaporte'); as texto) { <small>{{ texto }}</small> }
+              </label>
+            }
+            <div class="acciones-alta">
+              <button class="secundario" type="button" (click)="panel.set('viaje')">Cancelar</button>
+              <button class="principal" type="submit" [disabled]="guardando()">Guardar acompañante</button>
+            </div>
+          </form>
+        </section>
+      } @else {
+        <section class="bloque">
+          <div class="bloque-titulo">
+            <h2>Fotos de acompañantes</h2>
+            <strong>{{ progresoFotos(viaje) }}</strong>
+          </div>
+          <div class="barra-fotos"><span [style.width.%]="porcentajeFotos(viaje)"></span></div>
+          @if (viaje.acompanantes.length === 0) {
+            <p>Este viaje no tiene acompañantes. No falta ninguna foto.</p>
+          }
+          @for (persona of viaje.acompanantes; track persona.id) {
+            <ng-container *ngTemplateOutlet="personaFotos; context: { $implicit: persona, ancho: true }"></ng-container>
+          }
+        </section>
+      }
+    }
+  }
+
+  @if (!cargando() && anteriores().length > 0) {
+    <section class="bloque">
+      <h2>Mis viajes anteriores</h2>
+      @for (viaje of anteriores(); track viaje.id) {
+        <article class="cerrado">
+          <div>
+            <strong>{{ viaje.destino }}</strong>
+            @if (viaje.estado === 'CANCELADO') {
+              <span class="pastilla alerta">Cancelado</span>
+            } @else {
+              <span class="pastilla">Viaje cerrado</span>
+            }
+          </div>
+          <p>Salida: {{ fechaLarga(viaje.estado === 'CANCELADO' ? viaje.fechaSalidaContratada : viaje.fechaSalida) }}</p>
+          <p>Regreso: {{ fechaLarga(viaje.estado === 'CANCELADO' ? viaje.fechaRegresoContratada : viaje.fechaRegreso) }}</p>
+        </article>
+      }
+    </section>
+  }
+</section>
+
+<ng-template #personaFotos let-persona let-ancho="ancho">
+  <article class="persona-tarjeta">
+    <button type="button" class="persona-cabeza" (click)="alternarFotos(persona.id)" [attr.aria-expanded]="fotosAbiertas(persona.id)">
+      <div>
+        <strong>{{ persona.nombres }} {{ persona.apellidos }}</strong>
+        <span>{{ persona.tipoDocumentoEtiqueta }}</span>
+      </div>
+      <span class="pastilla" [class.alerta]="persona.fotosSubidas < persona.fotosRequeridas" [class.lista]="persona.fotosSubidas >= persona.fotosRequeridas">
+        {{ avisoFoto(persona) }}
+      </span>
+      <span class="material-symbols-outlined desplegar">{{ fotosAbiertas(persona.id) ? 'expand_less' : 'expand_more' }}</span>
+    </button>
+    @if (fotosAbiertas(persona.id)) {
+      <ng-container *ngTemplateOutlet="gruposFotos; context: { $implicit: persona, ancho: ancho }"></ng-container>
+    }
+  </article>
+</ng-template>
+
+<ng-template #gruposFotos let-persona let-ancho="ancho">
+  <div class="grupos-doc">
+    <div class="grupo-doc">
+      <p>{{ persona.tipoDocumentoEtiqueta }}</p>
+      <div class="ranuras" [class.par]="ancho && exigeReverso(persona)">
+        <ng-container *ngTemplateOutlet="ranura; context: { $implicit: persona, lado: 'frente', titulo: exigeReverso(persona) ? 'Frente' : 'Foto', falta: persona.faltaFrente }"></ng-container>
+        @if (exigeReverso(persona)) {
+          <ng-container *ngTemplateOutlet="ranura; context: { $implicit: persona, lado: 'reverso', titulo: 'Reverso', falta: persona.faltaReverso }"></ng-container>
+        }
+      </div>
+    </div>
+    @if (persona.pideFotoPasaporte) {
+      <div class="grupo-doc">
+        <p>Pasaporte</p>
+        <div class="ranuras">
+          <ng-container *ngTemplateOutlet="ranura; context: { $implicit: persona, lado: 'pasaporte', titulo: 'Foto', falta: persona.faltaPasaporte }"></ng-container>
+        </div>
+      </div>
+    }
+  </div>
+</ng-template>
+
+<ng-template #ranura let-persona let-lado="lado" let-titulo="titulo" let-falta="falta">
+  <label class="ranura" [class.pendiente]="falta">
+    <span class="material-symbols-outlined" [class.ok]="!falta">{{ falta ? 'upload_file' : 'check_circle' }}</span>
+    <span class="ranura-texto">
+      <strong>{{ titulo }}</strong>
+      <small>{{ falta ? 'Toca para subir archivo' : 'Cargada' }}</small>
+    </span>
+    <em>{{ falta ? 'Subir' : 'Cambiar' }}</em>
+    <input type="file" accept="image/jpeg,image/png,image/webp" (change)="subir(persona.id, lado, $event)">
+  </label>
+</ng-template>

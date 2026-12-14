@@ -1,6 +1,6 @@
-import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
+import { HttpInterceptorFn, HttpErrorResponse, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { throwError } from 'rxjs';
+import { throwError, timer } from 'rxjs';
 import { catchError, retry } from 'rxjs/operators';
 import { NotificationService } from '../../shared/services/notification.service';
 import { APP_CONSTANTS } from '../constants/app.constants';
@@ -10,17 +10,30 @@ export const ErrorInterceptor: HttpInterceptorFn = (req, next) => {
   const retryAttempts = APP_CONSTANTS.API_CONFIG.retryAttempts;
 
   return next(req).pipe(
-    retry(retryAttempts),
+    retry({
+      count: retryAttempts,
+      delay: (error: HttpErrorResponse) => {
+        if (error.status > 0 && error.status < 500) {
+          return throwError(() => error);
+        }
+        return timer(500);
+      }
+    }),
     catchError((error: HttpErrorResponse) => {
       return handleError(error, req, notificationService);
     })
   );
 };
 
-function handleError(error: HttpErrorResponse, req: any, notificationService: NotificationService) {
+function handleError(
+  error: HttpErrorResponse,
+  req: HttpRequest<unknown>,
+  notificationService: NotificationService
+) {
   let errorMessage = 'Ha ocurrido un error inesperado';
   let errorTitle = 'Error';
   let showNotification = true;
+  const requestUrl = req.url ?? '';
 
   // Determinar si es un error del cliente o del servidor
   if (error.error instanceof ErrorEvent) {
@@ -37,16 +50,15 @@ function handleError(error: HttpErrorResponse, req: any, notificationService: No
         errorTitle = 'Solicitud Inválida';
         break;
       case 401:
-        errorMessage = 'Tu sesión ha expirado. Por favor, inicia sesión nuevamente.';
-        errorTitle = 'No Autorizado';
-        handleUnauthorized();
+        // AuthInterceptor intenta renovar la sesión y avisa si de verdad expiró
+        showNotification = false;
         break;
       case 403:
         errorMessage = 'No tienes permisos para realizar esta acción.';
         errorTitle = 'Acceso Denegado';
         break;
       case 404:
-        errorMessage = getNotFoundMessage(req.url);
+        errorMessage = getNotFoundMessage(requestUrl);
         errorTitle = 'No Encontrado';
         break;
       case 408:
@@ -87,7 +99,7 @@ function handleError(error: HttpErrorResponse, req: any, notificationService: No
     notificationService.error(errorMessage, errorTitle);
   }
 
-  return throwError(() => new Error(errorMessage));
+  return throwError(() => error);
 }
 
 function getBadRequestMessage(errorBody: any): string {
@@ -123,8 +135,3 @@ function getServerErrorMessage(errorBody: any): string {
   return 'Error interno del servidor';
 }
 
-function handleUnauthorized(): void {
-  // Aquí podrías implementar lógica para redirigir al login
-  // o limpiar tokens de autenticación
-  // Por ahora, solo mostramos el mensaje
-}

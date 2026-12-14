@@ -1,4 +1,6 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { CanActivate, Router, ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 import { SessionManagerService } from '../services/session-manager.service';
@@ -10,6 +12,8 @@ export class AuthGuard implements CanActivate {
   private authService = inject(AuthService);
   private router = inject(Router);
   private sessionManager = inject(SessionManagerService);
+  private snackBar = inject(MatSnackBar);
+  private platformId = inject(PLATFORM_ID);
 
   canActivate(
     route: ActivatedRouteSnapshot,
@@ -34,9 +38,12 @@ export class AuthGuard implements CanActivate {
       
       if (!userRole || !requiredRoles.includes(userRole.toUpperCase())) {
         console.log(`Usuario sin permisos. Rol requerido: ${requiredRoles.join(' o ')}, Rol actual: ${userRole}`);
-        this.router.navigate(['/'], { 
-          queryParams: { error: 'unauthorized' } 
-        });
+        // Antes se redirigía en silencio: ahora se explica y se lleva al usuario a su propia sección.
+        if (isPlatformBrowser(this.platformId)) {
+          this.snackBar.open('No tienes permiso para entrar a esa sección.', 'Cerrar', { duration: 6000 });
+        }
+        const esViajero = userRole?.toUpperCase() === 'USER';
+        this.router.navigate([esViajero ? '/mi-viaje' : '/']);
         return false;
       }
     }

@@ -1,5 +1,5 @@
 # Robots.txt para Santias Travel
-# https://santiastravel.cloud
+# https://santiastravel.com
 
 User-agent: *
 Allow: /
@@ -17,6 +17,8 @@ Disallow: /admin
 Disallow: /admin/
 Disallow: /login
 Disallow: /backend-test
+Disallow: /mi-viaje
+Disallow: /registro
 
 # Bloquear recursos innecesarios para SEO
 Disallow: /*.json$
@@ -24,7 +26,7 @@ Disallow: /ngsw-worker.js
 Disallow: /ngsw.json
 
 # Sitemap
-Sitemap: https://santiastravel.cloud/sitemap.xml
+Sitemap: https://santiastravel.com/sitemap.xml
 
 # Crawl-delay para ser amigable con el servidor
 Crawl-delay: 1

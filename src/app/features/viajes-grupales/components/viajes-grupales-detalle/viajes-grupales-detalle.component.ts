@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef, NgZone } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef, NgZone, SecurityContext } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -8,7 +8,7 @@ import { TripsService, ViajeGrupal, isViajeAgotado } from '../../../../core/serv
 import { UtilsService } from '../../../../core/services/utils.service';
 import { APP_CONSTANTS } from '../../../../core/constants/app.constants';
 import { Subject, takeUntil } from 'rxjs';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { DomSanitizer } from '@angular/platform-browser';
 import { VIAJES_GRUPALES_CONFIG } from '../../config/viajes-grupales.config';
 
 import { CTA_SECTION_CONFIG } from '../../../home/config/cta-section.config';
@@ -151,25 +151,26 @@ export class ViajesGrupalesDetalleComponent implements OnInit, OnDestroy {
   }
 
   // Métodos para sanitizar HTML
-  sanitizeHtml(html: string | undefined): SafeHtml {
+  sanitizeHtml(html: string | undefined): string {
     if (!html) return '';
-    // Usar bypassSecurityTrustHtml para permitir renderizado de HTML desde el editor
-    return this.sanitizer.bypassSecurityTrustHtml(html);
+    // Se limpia con el sanitizador de Angular: conserva el formato del editor
+    // (párrafos, listas, negritas, enlaces) y quita scripts y atributos on*.
+    return this.sanitizer.sanitize(SecurityContext.HTML, html) ?? '';
   }
 
-  getIncluyeHtml(): SafeHtml {
+  getIncluyeHtml(): string {
     return this.sanitizeHtml(this.viaje?.incluye);
   }
 
-  getNoIncluyeHtml(): SafeHtml {
+  getNoIncluyeHtml(): string {
     return this.sanitizeHtml(this.viaje?.noIncluye);
   }
 
-  getItinerarioHtml(): SafeHtml {
+  getItinerarioHtml(): string {
     return this.sanitizeHtml(this.viaje?.itinerario);
   }
 
-  getSugerenciasHtml(): SafeHtml {
+  getSugerenciasHtml(): string {
     return this.sanitizeHtml(this.viaje?.sugerencias);
   }
 

@@ -1,0 +1,296 @@
+:host {
+  display: block;
+  background: #f5f6f8;
+  color: #1a1b20;
+  font-family: "Instrument Sans", sans-serif;
+}
+
+.escritorio {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 24px;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 28px 24px 64px;
+}
+
+aside {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-self: start;
+  position: sticky;
+  top: 16px;
+}
+
+.marca {
+  margin: 0 0 8px;
+  color: #46464b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+aside button,
+.pestanas button {
+  border: 1px solid #e3e2e8;
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px 14px;
+  text-align: left;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+aside button.activa,
+.pestanas button.activa {
+  background: #edf0ff;
+  color: #042d6b;
+  border-color: #edf0ff;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+header h1,
+h2 {
+  margin: 0;
+  font-family: Mulish, sans-serif;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.filtros,
+.pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+input,
+select,
+textarea {
+  min-height: 44px;
+  border: 1px solid #c6c6cc;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font: inherit;
+  background: #fff;
+}
+
+textarea {
+  min-height: 88px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: #3b5998;
+  box-shadow: 0 0 0 3px rgba(59, 89, 152, 0.2);
+}
+
+.invalido {
+  border-color: #ba1a1a;
+}
+
+small {
+  color: #ba1a1a;
+  font-size: 13px;
+}
+
+.quien {
+  margin: 0;
+  font-family: Mulish, sans-serif;
+  font-weight: 700;
+}
+
+.rol,
+.marca {
+  margin: 0 0 8px;
+  color: #46464b;
+  font-size: 13px;
+}
+
+.resumen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cifra,
+.modulo {
+  border: 1px solid #e3e2e8;
+  background: #fff;
+  border-radius: 16px;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.cifra {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cifra span,
+.modulo span {
+  color: #46464b;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.cifra strong {
+  font-family: Mulish, sans-serif;
+  font-size: 32px;
+}
+
+.modulo {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.modulo strong {
+  font-family: Mulish, sans-serif;
+  font-size: 18px;
+}
+
+.tarjeta,
+.alta {
+  background: #fff;
+  border: 1px solid #e3e2e8;
+  border-radius: 16px;
+  padding: 16px 18px;
+}
+
+.fila,
+.fila-viaje {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.fila {
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.fila strong,
+.fila-viaje strong,
+.detalle p,
+.fila span,
+.fila small,
+.fila-viaje span,
+.fila-viaje small {
+  display: block;
+}
+
+.fila span,
+.fila small,
+.fila-viaje span,
+.fila-viaje small,
+.ciclo {
+  color: #46464b;
+}
+
+.detalle {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e3e2e8;
+  display: grid;
+  gap: 8px;
+}
+
+.alta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 16px;
+  margin-top: 8px;
+}
+
+.alta h2,
+.alta .ancho,
+.alta .ciclo,
+.alta .principal {
+  grid-column: 1 / -1;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.principal,
+.archivo,
+.fila-viaje a,
+.detalle .principal {
+  border: 0;
+  border-radius: 8px;
+  background: #3b5998;
+  color: #fff;
+  min-height: 40px;
+  padding: 8px 14px;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  width: fit-content;
+}
+
+.archivo {
+  background: #eef2f8;
+  color: #3b5998;
+}
+
+.novedad {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: -6px 0 8px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #e3e2e8;
+  border-radius: 16px;
+}
+
+.novedad p,
+.novedad .principal {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 860px) {
+  .escritorio,
+  .alta,
+  .fila-viaje,
+  .resumen {
+    grid-template-columns: 1fr;
+    display: grid;
+  }
+
+  aside {
+    position: static;
+  }
+}

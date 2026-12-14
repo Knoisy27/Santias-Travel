@@ -1,210 +1,175 @@
-import { Component, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
-import { Router, ActivatedRoute } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatSnackBarModule, MatSnackBar } from '@angular/material/snack-bar';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { AuthService, LoginRequest } from '../../../../core/services/auth.service';
+import { aplicarDigito, borrarDigito, pegarDigitos, pintarDigitos } from '../../../../shared/codigo-casillas';
+
+type VistaIngreso = 'correo' | 'codigo' | 'agencia';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    MatCardModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatIconModule,
-    MatSnackBarModule,
-    MatProgressSpinnerModule
-  ],
+  imports: [ReactiveFormsModule, RouterLink, MatSnackBarModule],
   styleUrl: './login.component.scss',
-  template: `
-    <div class="login-container">
-      <mat-card class="login-card">
-        <mat-card-header>
-          <mat-card-title class="login-title">
-            <mat-icon>admin_panel_settings</mat-icon>
-            Acceso Administrativo
-          </mat-card-title>
-          <mat-card-subtitle>
-            Solo para administradores y agentes
-          </mat-card-subtitle>
-        </mat-card-header>
-        
-        <mat-card-content>
-          <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
-            <mat-form-field appearance="outline" class="full-width">
-              <input 
-                matInput 
-                type="text" 
-                formControlName="username"
-                placeholder="Usuario"
-                autocomplete="username"
-              >
-              <mat-icon matSuffix>person</mat-icon>
-              @if (loginForm.get('username')?.invalid && loginForm.get('username')?.touched) {
-                <mat-error>
-                  @if (loginForm.get('username')?.errors?.['required']) {
-                    El usuario es requerido
-                  } @else if (loginForm.get('username')?.errors?.['minlength']) {
-                    Mínimo 3 caracteres
-                  }
-                </mat-error>
-              }
-            </mat-form-field>
-
-            <mat-form-field appearance="outline" class="full-width">
-              <input 
-                matInput 
-                [type]="hidePassword() ? 'password' : 'text'"
-                formControlName="password"
-                placeholder="Contraseña"
-                autocomplete="current-password"
-              >
-              <button 
-                mat-icon-button 
-                matSuffix 
-                type="button"
-                (click)="hidePassword.set(!hidePassword())"
-                [attr.aria-label]="'Ocultar contraseña'"
-                [attr.aria-pressed]="hidePassword()"
-              >
-                <mat-icon>{{hidePassword() ? 'visibility_off' : 'visibility'}}</mat-icon>
-              </button>
-              @if (loginForm.get('password')?.invalid && loginForm.get('password')?.touched) {
-                <mat-error>
-                  @if (loginForm.get('password')?.errors?.['required']) {
-                    La contraseña es requerida
-                  } @else if (loginForm.get('password')?.errors?.['minlength']) {
-                    Mínimo 6 caracteres
-                  }
-                </mat-error>
-              }
-            </mat-form-field>
-
-            <button 
-              mat-raised-button 
-              color="primary" 
-              type="submit"
-              class="login-button full-width"
-              [disabled]="loginForm.invalid || isLoading()"
-            >
-              @if (isLoading()) {
-                <mat-spinner diameter="20"></mat-spinner>
-                <span class="button-text">Iniciando sesión...</span>
-              } @else {
-                <ng-container>
-                  <mat-icon>login</mat-icon>
-                  <span class="button-text">Iniciar Sesión</span>
-                </ng-container>
-              }
-            </button>
-          </form>
-        </mat-card-content>
-        
-        <mat-card-actions class="login-actions">
-          <button 
-            mat-button 
-            color="accent" 
-            (click)="goBack()"
-            [disabled]="isLoading()"
-          >
-            <mat-icon>arrow_back</mat-icon>
-            Volver al inicio
-          </button>
-        </mat-card-actions>
-      </mat-card>
-    </div>
-  `
+  templateUrl: './login.component.html'
 })
 export class LoginComponent {
-  private authService = inject(AuthService);
-  private router = inject(Router);
-  private route = inject(ActivatedRoute);
-  private snackBar = inject(MatSnackBar);
-  private fb = inject(FormBuilder);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
 
-  loginForm: FormGroup;
-  hidePassword = signal(true);
-  isLoading = signal(false);
+  readonly vista = signal<VistaIngreso>('correo');
+  readonly cargando = signal(false);
+  readonly segundos = signal(0);
+  readonly cajas = [0, 1, 2, 3, 4, 5];
+  private readonly digitos = ['', '', '', '', '', ''];
+  private temporizador = 0;
+  private pegando = false;
+
+  readonly form = this.fb.nonNullable.group({
+    correo: ['', [Validators.required, Validators.email]],
+    codigo: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
+    usuario: ['', [Validators.required, Validators.minLength(3)]],
+    password: ['', [Validators.required, Validators.minLength(6)]]
+  });
 
   constructor() {
-    this.loginForm = this.fb.group({
-      username: ['', [Validators.required, Validators.minLength(3)]],
-      password: ['', [Validators.required, Validators.minLength(6)]]
-    });
+    this.destroyRef.onDestroy(() => window.clearInterval(this.temporizador));
   }
 
-  onSubmit(): void {
-    if (this.loginForm.valid) {
-      this.isLoading.set(true);
-      
-      const credentials: LoginRequest = {
-        username: this.loginForm.value.username,
-        password: this.loginForm.value.password
-      };
-
-      this.authService.login(credentials).subscribe({
-        next: (response) => {
-          this.isLoading.set(false);
-          const fullName = `${response.nombre} ${response.apellido}`.trim();
-          this.snackBar.open(
-            `¡Bienvenido ${fullName}!`, 
-            'Cerrar', 
-            { duration: 3000 }
-          );
-          
-          // Redirigir a la URL original o al inicio después del login exitoso
-          const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/';
-          this.router.navigate([returnUrl]);
+  enviarCodigo(): void {
+    const correo = this.form.controls.correo;
+    correo.markAsTouched();
+    if (correo.invalid || this.cargando()) {
+      return;
+    }
+    this.cargando.set(true);
+    this.authService.pedirCodigo(correo.value.trim().toLowerCase(), 'INGRESO')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.cargando.set(false);
+          this.form.controls.codigo.setValue('');
+          this.vista.set('codigo');
+          this.iniciarCuenta();
         },
         error: (error) => {
-          this.isLoading.set(false);
-          
-          let errorMessage = 'Error al iniciar sesión. Intenta nuevamente.';
-          
-          if (error.status === 403) {
-            errorMessage = 'Acceso denegado. Verifica tus credenciales o contacta al administrador.';
-          } else if (error.status === 401) {
-            errorMessage = 'Credenciales inválidas. Verifica tu usuario y contraseña.';
-          } else if (error.status === 404) {
-            errorMessage = 'Servicio no encontrado. Verifica que el backend esté ejecutándose.';
-          } else if (error.status === 0) {
-            errorMessage = 'No se puede conectar al servidor. Verifica que el backend esté ejecutándose en el puerto 9090.';
-          } else if (error.status >= 500) {
-            errorMessage = 'Error interno del servidor. Intenta más tarde.';
-          }
-          
-          this.snackBar.open(
-            errorMessage, 
-            'Cerrar', 
-            { duration: 7000 }
-          );
-          
-          console.error('Error detallado en login:', error);
+          this.cargando.set(false);
+          this.snackBar.open(this.mensaje(error, 'No se pudo enviar el código'), 'Cerrar', { duration: 5000 });
         }
       });
-    } else {
-      this.markFormGroupTouched();
+  }
+
+  entrarConCodigo(): void {
+    const codigo = this.form.controls.codigo.value.trim();
+    if (!/^\d{6}$/.test(codigo) || this.cargando()) {
+      this.form.controls.codigo.markAsTouched();
+      return;
     }
+    this.cargando.set(true);
+    this.authService.ingresarConCodigo(this.form.controls.correo.value.trim().toLowerCase(), codigo)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => this.entrar(response),
+        error: (error) => {
+          this.cargando.set(false);
+          this.snackBar.open(this.mensaje(error, 'El código no es válido'), 'Cerrar', { duration: 5000 });
+        }
+      });
   }
 
-  goBack(): void {
-    this.router.navigate(['/']);
-  }
-
-  private markFormGroupTouched(): void {
-    Object.keys(this.loginForm.controls).forEach(key => {
-      const control = this.loginForm.get(key);
-      control?.markAsTouched();
+  entrarAgencia(): void {
+    const usuario = this.form.controls.usuario;
+    const password = this.form.controls.password;
+    usuario.markAsTouched();
+    password.markAsTouched();
+    if (usuario.invalid || password.invalid || this.cargando()) {
+      return;
+    }
+    const credentials: LoginRequest = {
+      username: usuario.value.trim(),
+      password: password.value
+    };
+    this.cargando.set(true);
+    this.authService.login(credentials).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (response) => this.entrar(response),
+      error: (error) => {
+        this.cargando.set(false);
+        this.snackBar.open(this.mensaje(error, 'No se pudo entrar'), 'Cerrar', { duration: 5000 });
+      }
     });
+  }
+
+  cambiarCorreo(): void {
+    window.clearInterval(this.temporizador);
+    this.segundos.set(0);
+    this.vista.set('correo');
+  }
+
+  digito(event: Event, indice: number): void {
+    if (this.pegando) {
+      return;
+    }
+    const input = event.target as HTMLInputElement;
+    const foco = aplicarDigito(this.digitos, indice, input.value);
+    this.form.controls.codigo.setValue(this.digitos.join(''));
+    pintarDigitos(input, this.digitos, foco);
+  }
+
+  pegar(event: ClipboardEvent, indice: number): void {
+    event.preventDefault();
+    this.pegando = true;
+    const input = event.target as HTMLInputElement;
+    const foco = pegarDigitos(this.digitos, indice, event.clipboardData?.getData('text') ?? '');
+    this.form.controls.codigo.setValue(this.digitos.join(''));
+    pintarDigitos(input, this.digitos, foco);
+    queueMicrotask(() => {
+      this.pegando = false;
+    });
+  }
+
+  tecla(event: KeyboardEvent, indice: number): void {
+    if (event.key !== 'Backspace') {
+      return;
+    }
+    event.preventDefault();
+    const input = event.target as HTMLInputElement;
+    const foco = borrarDigito(this.digitos, indice, input.value.length > 0);
+    this.form.controls.codigo.setValue(this.digitos.join(''));
+    pintarDigitos(input, this.digitos, foco);
+  }
+
+  reloj(): string {
+    const total = this.segundos();
+    const minutos = Math.floor(total / 60).toString().padStart(2, '0');
+    const resto = (total % 60).toString().padStart(2, '0');
+    return `${minutos}:${resto}`;
+  }
+
+  private iniciarCuenta(): void {
+    window.clearInterval(this.temporizador);
+    this.segundos.set(600);
+    this.temporizador = window.setInterval(() => {
+      this.segundos.update((valor) => Math.max(0, valor - 1));
+      if (this.segundos() === 0) {
+        window.clearInterval(this.temporizador);
+      }
+    }, 1000);
+  }
+
+  private entrar(response: { nombre: string; apellido: string; rol?: string }): void {
+    this.cargando.set(false);
+    const pedido = this.route.snapshot.queryParams['returnUrl'];
+    const destino = pedido || (response.rol?.toLowerCase() === 'user' ? '/mi-viaje' : '/');
+    this.router.navigateByUrl(destino);
+  }
+
+  private mensaje(error: { error?: { message?: string } }, respaldo: string): string {
+    return error?.error?.message || respaldo;
   }
 }

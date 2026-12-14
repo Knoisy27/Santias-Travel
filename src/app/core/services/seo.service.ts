@@ -1,5 +1,5 @@
 import { Injectable, inject, PLATFORM_ID } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { Meta, Title } from '@angular/platform-browser';
 import { APP_CONSTANTS } from '../constants/app.constants';
 
@@ -25,8 +25,9 @@ export class SEOService {
   private title = inject(Title);
   private meta = inject(Meta);
   private platformId = inject(PLATFORM_ID);
+  private document = inject(DOCUMENT);
 
-  private readonly baseUrl = 'https://santiastravel.cloud';
+  private readonly baseUrl = 'https://santiastravel.com';
   
   private readonly defaultData: SEOData = {
     title: 'Santias Travel - Agencia de Viajes en Colombia',
@@ -45,8 +46,8 @@ export class SEOService {
       'Cancún',
       'República Dominicana'
     ],
-    image: 'https://santiastravel.cloud/assets/images/og-image.jpg',
-    url: 'https://santiastravel.cloud',
+    image: 'https://santiastravel.com/assets/images/og-image.jpg',
+    url: 'https://santiastravel.com',
     type: 'website',
     author: 'Santias Travel'
   };
@@ -114,15 +115,15 @@ export class SEOService {
    * Actualiza la URL canónica de la página
    */
   updateCanonicalUrl(url: string): void {
-    if (isPlatformBrowser(this.platformId)) {
-      let link: HTMLLinkElement | null = document.querySelector('link[rel="canonical"]');
-      if (!link) {
-        link = document.createElement('link');
-        link.setAttribute('rel', 'canonical');
-        document.head.appendChild(link);
-      }
-      link.setAttribute('href', url);
+    // Con DOCUMENT de Angular funciona también en SSR, así el HTML servido ya trae la canónica de cada ruta
+    const doc = this.document;
+    let link: HTMLLinkElement | null = doc.querySelector('link[rel="canonical"]');
+    if (!link) {
+      link = doc.createElement('link');
+      link.setAttribute('rel', 'canonical');
+      doc.head.appendChild(link);
     }
+    link.setAttribute('href', url);
   }
 
   /**

@@ -1,0 +1,97 @@
+<section class="voucher">
+  <a class="volver no-print" [routerLink]="volver()">
+    <span class="material-symbols-outlined">arrow_back</span>
+    {{ textoVolver() }}
+  </a>
+
+  @if (voucher(); as dato) {
+    <article class="hoja">
+      <header class="membrete">
+        <div>
+          <h1>{{ dato.agencia }}</h1>
+          <p>NIT {{ dato.nit }} · RNT {{ dato.rnt }}</p>
+          <p>{{ dato.direccion }} · {{ dato.telefono }}</p>
+        </div>
+        <div class="codigo">
+          <span>Voucher de servicios</span>
+          <strong>{{ dato.viaje.codigoVoucher }}</strong>
+        </div>
+      </header>
+
+      <dl class="datos">
+        <div><dt>Destino</dt><dd>{{ dato.viaje.destino }}</dd></div>
+        <div><dt>Fechas</dt><dd>{{ fechaLarga(dato.viaje.fechaSalida) }} al {{ fechaLarga(dato.viaje.fechaRegreso) }}</dd></div>
+        <div><dt>Ciclo</dt><dd>{{ dato.viaje.ciclo }}</dd></div>
+      </dl>
+
+      <h2>Datos del titular</h2>
+      <dl class="datos">
+        <div><dt>Nombre completo</dt><dd>{{ dato.viaje.titular.nombres }} {{ dato.viaje.titular.apellidos }}</dd></div>
+        <div><dt>Documento</dt><dd>{{ dato.viaje.titular.tipoDocumentoEtiqueta }} {{ dato.viaje.titular.numeroDocumento }}</dd></div>
+        <div><dt>Celular</dt><dd>{{ dato.viaje.titular.celular }}</dd></div>
+        <div><dt>Correo</dt><dd>{{ dato.viaje.titular.correo }}</dd></div>
+      </dl>
+
+      <h2>Hospedaje y acomodación</h2>
+      <dl class="datos">
+        <div><dt>Hotel</dt><dd>{{ dato.viaje.hospedaje }}</dd></div>
+        <div><dt>Acomodación</dt><dd>{{ dato.viaje.acomodacionEtiqueta }}</dd></div>
+        <div><dt>Ciudad de salida</dt><dd>{{ dato.viaje.ciudadSalida }}</dd></div>
+        <div><dt>Ciudad destino</dt><dd>{{ dato.viaje.ciudadDestino }}</dd></div>
+      </dl>
+
+      <h2>Qué incluye</h2>
+      <ul>
+        @for (item of incluye(dato.viaje); track item) {
+          <li>{{ item }}</li>
+        }
+      </ul>
+
+      <h2>Pasajeros</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Pasajero</th>
+            <th>Tipo de documento</th>
+            <th>Número de documento</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>{{ dato.viaje.titular.nombres }} {{ dato.viaje.titular.apellidos }} (Titular)</td>
+            <td>{{ dato.viaje.titular.tipoDocumentoEtiqueta }}</td>
+            <td>{{ dato.viaje.titular.numeroDocumento }}</td>
+          </tr>
+          @for (persona of dato.viaje.acompanantes; track persona.id) {
+            <tr>
+              <td>{{ persona.nombres }} {{ persona.apellidos }}</td>
+              <td>{{ persona.tipoDocumentoEtiqueta }}</td>
+              <td>{{ persona.numeroDocumento }}@if (persona.pasaporte) { · Pasaporte {{ persona.pasaporte }} }</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <h2>Observaciones</h2>
+      @if (dato.viaje.lineaCambio) {
+        <p class="novedad">{{ dato.viaje.lineaCambio }}</p>
+      }
+      <ul class="notas">
+        <li>Presentarse en el aeropuerto dos horas antes si el plan incluye tiquetes.</li>
+        <li>Presentar este documento para recibir los servicios.</li>
+        <li>Check-in 3:00 p. m. y check-out 1:00 p. m.</li>
+        <li>Alimentación en el horario del hotel.</li>
+        <li>Plan no reembolsable, con penalidad por cambios.</li>
+      </ul>
+
+      <div class="acciones no-print">
+        <button type="button" (click)="imprimir()">Imprimir</button>
+      </div>
+    </article>
+  } @else if (error()) {
+    <article class="aviso">
+      <h1>Voucher</h1>
+      <p>{{ error() }}</p>
+    </article>
+  }
+</section>

@@ -1,6 +1,6 @@
 export const environment = {
   production: true,
-  apiUrl: 'http://31.220.56.171:9090/api/v1',
+  apiUrl: 'https://api.santiastravel.com/api/v1',
   appName: 'Santias Travel',
   version: '1.0.0',
   enableAnalytics: true,

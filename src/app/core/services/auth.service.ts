@@ -1,5 +1,5 @@
 import { Injectable, signal, computed, inject, Injector } from '@angular/core';
-import { Observable, BehaviorSubject, of } from 'rxjs';
+import { Observable, BehaviorSubject, of, throwError } from 'rxjs';
 import { tap, catchError, map, timeout } from 'rxjs/operators';
 import { ApiService } from './api.service';
 import { environment } from '../../../environments/environment';
@@ -10,9 +10,8 @@ export interface LoginRequest {
   password: string;
 }
 
+// Los tokens ya no llegan en el cuerpo: el back los pone en cookies HttpOnly que JS no puede leer.
 export interface LoginResponse {
-  accessToken: string;
-  refreshToken: string;
   username: string;
   nombre: string;
   apellido: string;
@@ -21,23 +20,32 @@ export interface LoginResponse {
   timestamp: string;
 }
 
+interface PerfilMe {
+  username: string;
+  nombre: string;
+  apellido: string;
+  rol: string;
+}
+
 export interface User {
   username: string;
   name: string;
-  role: 'admin' | 'agent';
+  role: 'admin' | 'agent' | 'user';
 }
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
-  private readonly tokenKey = 'santias_travel_token';
+  // Versión anterior guardaba aquí el JWT: se borra al arrancar.
+  private readonly tokenKeyAntiguo = 'santias_travel_token';
+  // Solo el perfil visible (nombre y rol), sin tokens: sirve para pintar la UI y los guards al recargar.
+  // El back sigue decidiendo con la cookie; si la sesión no es válida, /auth/me lo corrige.
   private readonly userKey = 'santias_travel_user';
   
   // Signals para el estado de autenticación
   private _isAuthenticated = signal(false);
   private _user = signal<User | null>(null);
-  private _token = signal<string | null>(null);
   
   // Observables públicos
   public isAuthenticated$ = new BehaviorSubject<boolean>(false);
@@ -46,7 +54,6 @@ export class AuthService {
   // Computed signals
   public isAuthenticated = computed(() => this._isAuthenticated());
   public user = computed(() => this._user());
-  public token = computed(() => this._token());
   
   private sessionEvents = inject(SessionEventsService);
   private injector = inject(Injector);
@@ -60,23 +67,58 @@ export class AuthService {
     if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
       return;
     }
-    
-    const token = localStorage.getItem(this.tokenKey);
+
+    localStorage.removeItem(this.tokenKeyAntiguo);
     const userStr = localStorage.getItem(this.userKey);
-    
-    if (token && userStr) {
-      try {
-        const user = JSON.parse(userStr);
-        this._token.set(token);
-        this._user.set(user);
-        this._isAuthenticated.set(true);
-        this.isAuthenticated$.next(true);
-        this.user$.next(user);
-      } catch (error) {
-        console.error('Error al parsear datos de usuario:', error);
-        this.clearAuth();
-      }
+    if (!userStr) {
+      return;
     }
+    try {
+      this.marcarSesion(JSON.parse(userStr) as User, false);
+    } catch (error) {
+      console.error('Error al parsear datos de usuario:', error);
+      this.clearAuth();
+      return;
+    }
+    // Confirmar con el back que la cookie de sesión sigue valiendo.
+    // Diferido: el interceptor usa este servicio y aún se está construyendo.
+    queueMicrotask(() => this.cargarPerfil().subscribe());
+  }
+
+  /**
+   * Pide el perfil al back con la cookie de sesión. Si no hay sesión, limpia el estado local.
+   */
+  cargarPerfil(): Observable<User | null> {
+    return this.apiService['http'].get<PerfilMe>(`${this.apiService['baseUrl']}/auth/me`, {
+      withCredentials: true
+    }).pipe(
+      map(perfil => {
+        const user = this.aUsuario(perfil);
+        this.marcarSesion(user, true);
+        return user;
+      }),
+      catchError(() => {
+        this.clearAuth();
+        return of(null);
+      })
+    );
+  }
+
+  /**
+   * Renueva el access token con la cookie refresh-token. El back responde con una cookie nueva.
+   */
+  renovarSesion(): Observable<unknown> {
+    return this.apiService['http'].post(`${this.apiService['baseUrl']}/auth/refresh`, {}, {
+      withCredentials: true
+    });
+  }
+
+  private aUsuario(datos: { username: string; nombre: string; apellido: string; rol: string }): User {
+    return {
+      username: datos.username,
+      name: `${datos.nombre} ${datos.apellido}`.trim(),
+      role: datos.rol.toLowerCase() as User['role']
+    };
   }
   
   /**
@@ -86,46 +128,45 @@ export class AuthService {
     
     // Hacer petición directa sin envolver en ApiResponse
     return this.apiService['http'].post<LoginResponse>(`${this.apiService['baseUrl']}/auth/login`, credentials, {
-      withCredentials: true // CRÍTICO para cookies
-    })
-      .pipe(
-        tap(data => {
-          // Mapear la respuesta del backend al formato esperado
-          const user = {
-            username: data.username,
-            name: `${data.nombre} ${data.apellido}`.trim(),
-            role: data.rol.toLowerCase() as 'admin' | 'agent'
-          };
-          // Usar accessToken directamente (ya incluye "Bearer ")
-          this.setAuthData(data.accessToken, user);
-          
-          // Emitir evento de login exitoso
-          this.sessionEvents.emitLoginSuccess();
-          
-          // Activar timer después del login con un pequeño delay para permitir redirección
-          setTimeout(() => {
-            this.activateTimerAfterLogin();
-          }, 500);
-        }),
-        catchError(error => {
-          console.error(' Error en login:', {
-            status: error.status,
-            statusText: error.statusText,
-            message: error.message,
-            url: error.url,
-            error: error.error
-          });
-          throw error;
-        })
-      );
+      withCredentials: true
+    }).pipe(tap(data => this.guardarSesion(data)), catchError(error => this.falloLogin(error)));
+  }
+
+  pedirCodigo(correo: string, proposito: 'INGRESO' | 'REGISTRO'): Observable<{ mensaje: string }> {
+    return this.apiService['http'].post<{ mensaje: string }>(`${this.apiService['baseUrl']}/auth/codigo`, {
+      correo,
+      proposito
+    });
+  }
+
+  ingresarConCodigo(correo: string, codigo: string): Observable<LoginResponse> {
+    return this.apiService['http'].post<LoginResponse>(`${this.apiService['baseUrl']}/auth/ingreso`, {
+      correo,
+      codigo
+    }, { withCredentials: true }).pipe(
+      tap(data => this.guardarSesion(data)),
+      catchError(error => this.falloLogin(error))
+    );
+  }
+
+  private guardarSesion(data: LoginResponse): void {
+    this.marcarSesion(this.aUsuario(data), true);
+    this.sessionEvents.emitLoginSuccess();
+    setTimeout(() => {
+      this.activateTimerAfterLogin();
+    }, 500);
+  }
+
+  private falloLogin(error: unknown): Observable<never> {
+    console.error('Error en login:', error);
+    return throwError(() => error);
   }
   
   /**
    * Cerrar sesión completo (con notificación al backend)
    */
   logout(reason?: string): void {
-    // Obtener token antes de limpiar datos
-    const token = this._token();
+    const habiaSesion = this._isAuthenticated();
     
     // Emitir evento de logout
     this.sessionEvents.emitLogout(reason || 'Logout manual');
@@ -133,8 +174,10 @@ export class AuthService {
     // Limpiar datos locales inmediatamente
     this.clearAuth();
     
-    // Notificar al backend para invalidar el token (sin bloquear)
-    this.notifyLogoutToBackend(token);
+    // El back invalida los tokens y borra las cookies (sin bloquear)
+    if (habiaSesion) {
+      this.notifyLogoutToBackend();
+    }
     
     if (reason && environment.session.logActivity) {
       console.log('AuthService: Logout ejecutado. Motivo:', reason);
@@ -143,47 +186,37 @@ export class AuthService {
   
   /**
    * Cerrar sesión solo local (sin notificar al backend)
-   * Útil para evitar problemas de carga
    */
   logoutLocal(): void {
-    // Solo limpiar datos locales
     this.clearAuth();
   }
   
   /**
-   * Notificar al backend sobre el logout para invalidar el token
+   * Cierra la sesión en el back (invalida access y refresh token y borra las cookies)
+   * y limpia el estado local. Completa aunque el back no responda.
+   * El interceptor añade withCredentials y la cabecera CSRF.
    */
-  private notifyLogoutToBackend(token: string | null): void {
-    if (token) {
-      // Hacer petición al backend para invalidar el token con timeout
-      this.apiService['http'].post(`${this.apiService['baseUrl']}/auth/logout`, {}, {
-        headers: {
-          'Authorization': token
-        },
-        withCredentials: true // CRÍTICO para cookies
-      }).pipe(
-        // Timeout de 5 segundos para evitar que se cuelgue
-        timeout(5000)
-      ).subscribe({
-        next: () => {
-          console.log('✅ Token invalidado en el backend');
-        },
-        error: (error) => {
-          if (error.name === 'TimeoutError') {
-            console.warn(' Timeout al notificar logout al backend');
-          } else {
-            console.warn(' No se pudo notificar logout al backend:', error);
-          }
-          // El logout local ya se completó, esto es solo informativo
-        }
-      });
-    }
+  cerrarSesion(): Observable<unknown> {
+    return this.apiService['http'].post(`${this.apiService['baseUrl']}/auth/logout`, {}, {
+      withCredentials: true
+    }).pipe(
+      timeout(5000),
+      catchError((error) => {
+        console.warn(' No se pudo notificar logout al backend:', error);
+        return of(null);
+      }),
+      tap(() => this.clearAuth())
+    );
+  }
+
+  private notifyLogoutToBackend(): void {
+    this.cerrarSesion().subscribe();
   }
   
   /**
    * Verificar si el usuario tiene un rol específico
    */
-  hasRole(role: 'admin' | 'agent'): boolean {
+  hasRole(role: User['role']): boolean {
     const user = this._user();
     return user?.role === role;
   }
@@ -203,42 +236,19 @@ export class AuthService {
   }
   
   /**
-   * Obtener el token de autenticación
-   */
-  getToken(): string | null {
-    return this._token();
-  }
-  
-  /**
-   * Verificar si el token está expirado
+   * El token vive en una cookie HttpOnly que JS no puede leer; su vigencia la decide el back.
+   * Se considera "expirado" solo si no hay sesión local.
    */
   isTokenExpired(): boolean {
-    const token = this._token();
-    if (!token) return true;
-    
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      const currentTime = Date.now() / 1000;
-      return payload.exp < currentTime;
-    } catch {
-      return true;
-    }
+    return !this._isAuthenticated();
   }
   
-  /**
-   * Establecer datos de autenticación
-   */
-  private setAuthData(token: string, user: User): void {
-    // Verificar que estamos en el navegador
-    if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-      localStorage.setItem(this.tokenKey, token);
+  private marcarSesion(user: User, guardar: boolean): void {
+    if (guardar && typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
       localStorage.setItem(this.userKey, JSON.stringify(user));
     }
-    
-    this._token.set(token);
     this._user.set(user);
     this._isAuthenticated.set(true);
-    
     this.isAuthenticated$.next(true);
     this.user$.next(user);
   }
@@ -247,13 +257,11 @@ export class AuthService {
    * Limpiar datos de autenticación
    */
   private clearAuth(): void {
-    // Verificar que estamos en el navegador
     if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-      localStorage.removeItem(this.tokenKey);
+      localStorage.removeItem(this.tokenKeyAntiguo);
       localStorage.removeItem(this.userKey);
     }
     
-    this._token.set(null);
     this._user.set(null);
     this._isAuthenticated.set(false);
     

@@ -1,0 +1,141 @@
+:host {
+  display: block;
+  background: #f5f6f8;
+  color: #1a1b20;
+  font-family: "Instrument Sans", sans-serif;
+}
+
+.contrato {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 32px 32px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #3b5998;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+header,
+.texto,
+.pad,
+.firmado {
+  background: #fff;
+  border: 1px solid #e3e2e8;
+  border-radius: 16px;
+  padding: 24px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-family: Mulish, sans-serif;
+}
+
+h1 {
+  font-size: 26px;
+  letter-spacing: -0.25px;
+}
+
+header p,
+.texto p,
+.pad p,
+.firmado p {
+  margin: 8px 0 0;
+  color: #46464b;
+}
+
+.pastilla {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #78350f;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pastilla.listo {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.texto {
+  background: #f7f8fb;
+}
+
+canvas {
+  width: 100%;
+  height: 180px;
+  margin-top: 16px;
+  border: 1px solid #c6c6cc;
+  border-radius: 12px;
+  background: #fff;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+small {
+  display: block;
+  margin-top: 8px;
+  color: #ba1a1a;
+  font-size: 13px;
+}
+
+.acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.principal,
+.secundario,
+.firmado button {
+  min-height: 44px;
+  border-radius: 8px;
+  padding: 8px 18px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.principal {
+  border: 0;
+  background: #3b5998;
+  color: #fff;
+}
+
+.principal:disabled {
+  opacity: 0.5;
+}
+
+.secundario,
+.firmado button {
+  border: 1px solid #c6c6cc;
+  background: #fff;
+}
+
+@media (max-width: 700px) {
+  .contrato {
+    padding: 24px 16px 48px;
+  }
+
+  header {
+    flex-direction: column;
+  }
+}

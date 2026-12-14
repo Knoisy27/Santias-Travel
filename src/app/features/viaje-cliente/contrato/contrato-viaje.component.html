@@ -1,0 +1,50 @@
+<section class="contrato">
+  <a class="volver" routerLink="/mi-viaje">
+    <span class="material-symbols-outlined">arrow_back</span>
+    Mi viaje
+  </a>
+
+  @if (viaje(); as dato) {
+    <header>
+      <div>
+        <h1>Contrato del viaje a {{ dato.destino }}</h1>
+        <p>{{ fechaLarga(dato.fechaSalida) }} al {{ fechaLarga(dato.fechaRegreso) }}</p>
+      </div>
+      <span class="pastilla" [class.listo]="dato.firmado">{{ dato.firmado ? 'Firmado' : 'Listo para firmar' }}</span>
+    </header>
+
+    <article class="texto">
+      <h2>Texto del contrato pendiente</h2>
+      <p>El clausulado se muestra aquí cuando la agencia entregue el ejemplo. La firma queda guardada con la fecha de Colombia.</p>
+    </article>
+
+    @if (dato.firmado && dato.firmadoEn) {
+      <article class="firmado">
+        <h2>Firma del titular</h2>
+        <p>Firmado el {{ hora(dato.firmadoEn) }} (hora Colombia)</p>
+        <button type="button" (click)="verPdf()">Ver contrato firmado</button>
+      </article>
+    } @else {
+      <article class="pad">
+        <h2>Firma del titular</h2>
+        <p>Firma con el dedo o el mouse dentro del recuadro.</p>
+        <canvas
+          #lienzo
+          width="640"
+          height="180"
+          (pointerdown)="iniciar($event)"
+          (pointermove)="trazar($event)"
+          (pointerup)="soltar()"
+          (pointerleave)="soltar()">
+        </canvas>
+        @if (errorFirma()) {
+          <small>{{ errorFirma() }}</small>
+        }
+        <div class="acciones">
+          <button type="button" class="secundario" (click)="limpiar()">Limpiar</button>
+          <button type="button" class="principal" [disabled]="enviando()" (click)="firmar()">Firmar contrato</button>
+        </div>
+      </article>
+    }
+  }
+</section>

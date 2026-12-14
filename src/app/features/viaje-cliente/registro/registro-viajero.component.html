@@ -1,0 +1,153 @@
+<div class="zona">
+  <main>
+    @if (paso() < 5) {
+      <div class="encabezado">
+        <h1>Crear cuenta de viajero</h1>
+        <a routerLink="/login" class="cuenta">Ya tengo cuenta</a>
+        <span>Paso {{ paso() }} de 4</span>
+      </div>
+      <div class="progreso"><span [style.width.%]="paso() * 25"></span></div>
+    }
+
+    <div class="rejilla">
+      <aside>
+        <ol>
+          @for (item of pasos; track item.n) {
+            <li [class.activo]="paso() === item.n" [class.listo]="paso() > item.n">
+              <span>{{ item.n }}</span>{{ item.titulo }}
+            </li>
+          }
+        </ol>
+        <p>La cuenta la abre un mayor de 18 años. Si viaja un menor, se registra después como acompañante.</p>
+      </aside>
+
+      <div>
+        <section class="tarjeta" [formGroup]="form">
+          @if (paso() === 1) {
+            <h2>1. Tus datos</h2>
+            <p>Escribe tus datos tal como aparecen en tu documento de identidad.</p>
+            <div class="campos">
+              <label>
+                <span>Nombres</span>
+                <input formControlName="nombres" placeholder="Tus nombres" autocomplete="given-name" [class.invalido]="mensaje('nombres')">
+                @if (mensaje('nombres'); as texto) { <small>{{ texto }}</small> }
+              </label>
+              <label>
+                <span>Apellidos</span>
+                <input formControlName="apellidos" placeholder="Tus apellidos" autocomplete="family-name" [class.invalido]="mensaje('apellidos')">
+                @if (mensaje('apellidos'); as texto) { <small>{{ texto }}</small> }
+              </label>
+              <label>
+                <span>Tipo de documento</span>
+                <select formControlName="tipoDocumento" [class.invalido]="mensaje('tipoDocumento')">
+                  <option value="" disabled>Elige uno</option>
+                  @for (tipo of tipos; track tipo.value) {
+                    <option [value]="tipo.value">{{ tipo.label }}</option>
+                  }
+                </select>
+                @if (mensaje('tipoDocumento'); as texto) { <small>{{ texto }}</small> }
+              </label>
+              <label>
+                <span>{{ etiquetaNumero() }}</span>
+                <input class="mono" formControlName="numeroDocumento" placeholder="Sin puntos ni espacios" autocomplete="off" [class.invalido]="mensaje('numeroDocumento')">
+                @if (mensaje('numeroDocumento'); as texto) { <small>{{ texto }}</small> }
+              </label>
+              <label>
+                <span>Fecha de nacimiento</span>
+                <input type="date" formControlName="fechaNacimiento" [max]="mayoria" [class.invalido]="mensaje('fechaNacimiento')">
+                @if (mensaje('fechaNacimiento'); as texto) { <small>{{ texto }}</small> }
+              </label>
+              <label>
+                <span>Celular</span>
+                <input formControlName="celular" placeholder="Ej. 3154829103" autocomplete="tel" [class.invalido]="mensaje('celular')">
+                @if (mensaje('celular'); as texto) { <small>{{ texto }}</small> }
+              </label>
+              <label class="ancho">
+                <span>Correo electrónico</span>
+                <input type="email" formControlName="correo" placeholder="tu.correo@ejemplo.com" autocomplete="email" [class.invalido]="mensaje('correo')">
+                @if (mensaje('correo'); as texto) { <small>{{ texto }}</small> }
+              </label>
+            </div>
+            <div class="acciones derecha">
+              <button class="principal" type="button" (click)="continuar()">Continuar</button>
+            </div>
+          }
+
+          @if (paso() === 2) {
+            <h2>2. Documento</h2>
+            <p>{{ fotos() === 2 ? 'Sube una foto legible del frente y otra del reverso de tu documento.' : 'Sube una foto legible del documento.' }}</p>
+            <div class="zonas" [class.una]="fotos() !== 2">
+              <label class="carga">
+                <span class="material-symbols-outlined">upload_file</span>
+                <span>Frente del documento</span>
+                <em>{{ nombreFrente || 'Selecciona un archivo' }}</em>
+                <input type="file" accept="image/jpeg,image/png,image/webp" (change)="elegirFrente($event)">
+              </label>
+              @if (fotos() === 2) {
+                <label class="carga">
+                  <span class="material-symbols-outlined">upload_file</span>
+                  <span>Reverso del documento</span>
+                  <em>{{ nombreReverso || 'Selecciona un archivo' }}</em>
+                  <input type="file" accept="image/jpeg,image/png,image/webp" (change)="elegirReverso($event)">
+                </label>
+              }
+            </div>
+            @if (faltaFoto(); as texto) { <small>{{ texto }}</small> }
+            <div class="acciones">
+              <button class="secundario" type="button" (click)="paso.set(1)">Volver</button>
+              <button class="principal" type="button" (click)="continuar()">Continuar</button>
+            </div>
+          }
+
+          @if (paso() === 3) {
+            <h2>3. Aceptación</h2>
+            <p>Antes de verificar tu correo, confirma que conoces nuestras condiciones de servicio.</p>
+            <label class="chequeo">
+              <input type="checkbox" formControlName="aceptoTerminos">
+              <span>Acepto los <a routerLink="/terminos" target="_blank">Términos</a> y la política de <a routerLink="/privacidad" target="_blank">Privacidad</a> de Santias Travel.</span>
+            </label>
+            @if (mensaje('aceptoTerminos'); as texto) { <small>{{ texto }}</small> }
+            <div class="acciones">
+              <button class="secundario" type="button" (click)="paso.set(2)">Volver</button>
+              <button class="principal" type="button" (click)="continuar()" [disabled]="enviando()">Enviar código al correo</button>
+            </div>
+          }
+
+          @if (paso() === 4) {
+            <h2>4. Verifica tu correo</h2>
+            <p>Ingresa el código de 6 dígitos enviado a <strong>{{ form.controls.correo.value }}</strong>.</p>
+            <div class="cajas">
+              @for (caja of cajas; track caja) {
+                <input
+                  inputmode="numeric"
+                  maxlength="6"
+                  autocomplete="one-time-code"
+                  [attr.aria-label]="'Dígito ' + (caja + 1)"
+                  (input)="digito($event, caja)"
+                  (paste)="pegar($event, caja)"
+                  (keydown)="tecla($event, caja)">
+              }
+            </div>
+            @if (mensaje('codigo'); as texto) { <small>{{ texto }}</small> }
+            <div class="vence">
+              <button type="button" class="texto" (click)="pedirCodigo()" [disabled]="enviando()">Reenviar código</button>
+              <span>Vence en <strong>{{ reloj() }}</strong></span>
+            </div>
+            <div class="acciones">
+              <button class="secundario" type="button" (click)="paso.set(3)">Volver</button>
+              <button class="principal" type="button" (click)="continuar()" [disabled]="enviando() || form.controls.codigo.value.length < 6">Crear cuenta</button>
+            </div>
+          }
+
+          @if (paso() === 5) {
+            <div class="exito">
+              <h2><span class="material-symbols-outlined">check_circle</span> Tu cuenta ya existe</h2>
+              <p>El siguiente paso es entrar con tu correo electrónico para ver tu viaje.</p>
+              <a class="principal" routerLink="/login">Ir a entrar</a>
+            </div>
+          }
+        </section>
+      </div>
+    </div>
+  </main>
+</div>

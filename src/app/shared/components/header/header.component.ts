@@ -205,13 +205,12 @@ export class HeaderComponent implements OnInit {
     // Cerrar menú primero
     this.closeUserMenu();
     
-    // Ejecutar logout (solo limpieza local, sin notificar backend)
-    this.authService.logoutLocal();
-    
-    // Redirigir inmediatamente
-    this.router.navigate(['/']).then(() => {
-      // Forzar recarga de la página para limpiar cualquier estado residual
-      window.location.reload();
+    // El back invalida los tokens y borra las cookies HttpOnly; luego se limpia el estado local
+    this.authService.cerrarSesion().subscribe(() => {
+      this.router.navigate(['/']).then(() => {
+        // Forzar recarga de la página para limpiar cualquier estado residual
+        window.location.reload();
+      });
     });
   }
 }
