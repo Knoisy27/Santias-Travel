@@ -55,12 +55,6 @@
                 Mi viaje
               </a>
             </li>
-          } @else {
-            <li class="nav-item">
-              <a routerLink="/registro" class="nav-link" routerLinkActive="active" (click)="closeMenu()">
-                Registro
-              </a>
-            </li>
           }
         </ul>
 
@@ -113,7 +107,13 @@
               }
             </div>
           } @else {
-            <span class="contact-info">Viajes con Santias ✈️</span>
+            <div class="acceso">
+              <span class="contact-info">Viajes con Santias ✈️</span>
+              <div class="acceso-botones">
+                <a routerLink="/login" class="acceso-boton principal" (click)="closeMenu()">Iniciar sesión</a>
+                <a routerLink="/registro" class="acceso-boton" (click)="closeMenu()">Registrarse</a>
+              </div>
+            </div>
           }
         </div>
       </div>

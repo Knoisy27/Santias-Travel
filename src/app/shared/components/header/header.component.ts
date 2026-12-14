@@ -5,7 +5,6 @@ import { MaterialModule } from '../../material/material.module';
 import { AgencyService } from '../../../core/services/agency.service';
 import { AgencyInfo } from '../../../core/interfaces/agency.interface';
 import { AuthService, User } from '../../../core/services/auth.service';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { MockDataService } from '../../../core/services/mock-data.service';
 import { APP_CONSTANTS } from '../../../core/constants/app.constants';
 
@@ -21,16 +20,11 @@ export class HeaderComponent implements OnInit {
   private mockDataService = inject(MockDataService);
   private router = inject(Router);
   private authService = inject(AuthService);
-  private snackBar = inject(MatSnackBar);
   
   agencyInfo = signal<AgencyInfo | null>(null);
   isMenuOpen = signal(false);
   isUserMenuOpen = signal(false);
   
-  // Variables para el triple click
-  private clickCount = 0;
-  private clickTimeout: any;
-
   ngOnInit(): void {
     this.loadAgencyInfo();
   }
@@ -89,64 +83,9 @@ export class HeaderComponent implements OnInit {
     }
   }
 
-  /**
-   * Manejar click en el logo/marca
-   * - Si es triple click: Accede al login o muestra info del usuario
-   * - Si es click normal: Hace scroll al inicio de la página
-   */
+  /** El logo lleva al inicio y arriba de la página. */
   onBrandClick(event: Event): void {
-    this.clickCount++;
-    
-    // Limpiar timeout anterior si existe
-    if (this.clickTimeout) {
-      clearTimeout(this.clickTimeout);
-    }
-    
-    // Si es el tercer click
-    if (this.clickCount === 3) {
-      event.preventDefault();
-      event.stopPropagation();
-      
-      if (this.isAuthenticated) {
-        const user = this.currentUser;
-        this.snackBar.open(
-          `¡Hola ${user?.name}! Ya estás logueado como ${user?.role}. Usa el menú de usuario para cerrar sesión.`,
-          'Cerrar',
-          { 
-            duration: 4000,
-            panelClass: ['info-snackbar']
-          }
-        );
-      } else {
-        this.router.navigate(['/login']);
-      }
-      
-      this.clickCount = 0;
-      return;
-    }
-    
-    // Si es click normal (no triple), hacer scroll al inicio
-    if (this.clickCount === 1) {
-      // Si estamos en home, hacer scroll
-      if (this.router.url === '/') {
-        event.preventDefault();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        this.closeMenu();
-      }
-      // Si no estamos en home, el routerLink navegará y luego haremos scroll
-      else {
-        this.router.navigate(['/']).then(() => {
-          setTimeout(() => {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }, 100);
-        });
-      }
-    }
-    
-    // Resetear contador después de 1 segundo sin clicks
-    this.clickTimeout = setTimeout(() => {
-      this.clickCount = 0;
-    }, 1000);
+    this.onInicioClick(event);
   }
 
   /**
