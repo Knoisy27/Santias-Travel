@@ -73,8 +73,8 @@ export class ViajesIndividualesFormComponent implements OnInit, OnDestroy {
             descripcionCorta: viaje.descripcionCorta || '',
             descripcion: viaje.descripcion,
             valor: viaje.valor || 0,
-            fechaInicio: viaje.fechaInicio ? viaje.fechaInicio.split('T')[0] : '',
-            fechaFin: viaje.fechaFin ? viaje.fechaFin.split('T')[0] : '',
+            fechaInicio: viaje.fechaInicio ? new Date(viaje.fechaInicio.split('T')[0] + 'T00:00:00') : '',
+            fechaFin: viaje.fechaFin ? new Date(viaje.fechaFin.split('T')[0] + 'T00:00:00') : '',
             estado: viaje.estado || 'A'
           });
 
@@ -203,6 +203,11 @@ export class ViajesIndividualesFormComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Fecha del calendario como LocalDateTime, sin correrla por la zona horaria. */
+  private aFechaLocal(fecha: Date | string | null) {
+    return fecha ? new Date(fecha).toLocaleDateString('sv-SE') + 'T00:00:00' : undefined!;
+  }
+
   private createViajeIndividual(user: any, listImageUrl: string | null, imagenUrl: string | null, videoUrl: string | null): void {
     const formValue = this.viajeForm.value;
     const newViaje: ViajeIndividualCreateRequest = {
@@ -213,8 +218,8 @@ export class ViajesIndividualesFormComponent implements OnInit, OnDestroy {
       imagenListadoUrl: listImageUrl || undefined,
       imagenUrl: imagenUrl || undefined,
       videoUrl: videoUrl || undefined,
-      fechaInicio: formValue.fechaInicio || undefined, // Opcional
-      fechaFin: formValue.fechaFin || undefined, // Opcional
+      fechaInicio: this.aFechaLocal(formValue.fechaInicio), // Opcional
+      fechaFin: this.aFechaLocal(formValue.fechaFin), // Opcional
       estado: formValue.estado,
       agotado: formValue.estado === 'AGOTADO',
       modificadoPor: user.username // Para viajes individuales es String
@@ -265,8 +270,8 @@ export class ViajesIndividualesFormComponent implements OnInit, OnDestroy {
       valor: formValue.valor || undefined,
       imagenUrl: imagenUrl || (this.uploadedImageUrl() || undefined),
       videoUrl: videoUrl || (this.uploadedVideoUrl() || undefined),
-      fechaInicio: formValue.fechaInicio || undefined,
-      fechaFin: formValue.fechaFin || undefined,
+      fechaInicio: this.aFechaLocal(formValue.fechaInicio),
+      fechaFin: this.aFechaLocal(formValue.fechaFin),
       estado: formValue.estado,
       agotado: formValue.estado === 'AGOTADO',
       modificadoPor: user.username
