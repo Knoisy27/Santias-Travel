@@ -17,6 +17,8 @@ Disallow: /admin
 Disallow: /admin/
 Disallow: /login
 Disallow: /backend-test
+Disallow: /mi-viaje
+Disallow: /registro
 
 # Bloquear recursos innecesarios para SEO
 Disallow: /*.json$
