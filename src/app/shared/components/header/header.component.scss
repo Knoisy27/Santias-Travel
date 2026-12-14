@@ -258,13 +258,15 @@
     gap: vars.$spacing-md;
   }
 
+  // En escritorio: botones a la izquierda y el mensaje a su derecha, en una sola línea.
+  // En el menú móvil no caben en línea: botones lado a lado y el mensaje debajo.
   .acceso {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: vars.$spacing-xs;
+    gap: vars.$spacing-md;
 
     @include menu-colapsado {
+      flex-direction: column;
       width: 100%;
       gap: vars.$spacing-sm;
     }
@@ -275,7 +277,6 @@
     gap: vars.$spacing-sm;
 
     @include menu-colapsado {
-      flex-direction: column;
       width: 100%;
     }
   }
@@ -309,6 +310,7 @@
     }
 
     @include menu-colapsado {
+      flex: 1;
       min-height: 44px;
     }
   }
