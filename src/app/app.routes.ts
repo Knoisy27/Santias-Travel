@@ -111,11 +111,6 @@ export const routes: Routes = [
     loadComponent: () => import('./features/viaje-cliente/voucher/voucher-viaje.component').then(m => m.VoucherViajeComponent)
   },
   {
-    path: 'backend-test',
-    loadComponent: () => import('./features/auth/components/backend-test/backend-test.component').then(m => m.BackendTestComponent),
-    data: { skipPrerender: true }
-  },
-  {
     path: '**',
     redirectTo: ''
   }
