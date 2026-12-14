@@ -67,7 +67,7 @@
           </div>
           <p class="trip-description">{{ viaje.descripcionCorta || viaje.descripcion }}</p>
           <div class="trip-details">
-            <span class="trip-price" *ngIf="viaje.valor">Desde ${{ viaje.valor | number:'1.0-0' }}</span>
+            <span class="trip-price" *ngIf="viaje.valor">Desde ${{ viaje.valor.toLocaleString('es-CO') }}</span>
             <!-- <span class="trip-status" [class]="'status-' + viaje.estado.toLowerCase()">{{ viaje.estado }}</span> -->
           </div>
           <div class="trip-actions-bottom">

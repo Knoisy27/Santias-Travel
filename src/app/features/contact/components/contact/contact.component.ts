@@ -111,6 +111,10 @@ import { APP_CONSTANTS } from '../../../../core/constants/app.constants';
       
       @media (max-width: 1024px) {
         grid-template-columns: 1fr;
+
+        .contact-info {
+          order: 2;
+        }
         gap: 40px;
       }
     }
@@ -171,10 +175,6 @@ import { APP_CONSTANTS } from '../../../../core/constants/app.constants';
     @media (max-width: 768px) {
       .contact-section {
         padding: 60px 0;
-      }
-      
-      .contact-info {
-        order: 2;
       }
       
       .info-card {

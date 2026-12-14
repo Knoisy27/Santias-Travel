@@ -77,6 +77,15 @@ header {
   gap: 8px;
 }
 
+.filtros {
+  flex: 1 1 100%;
+}
+
+.filtros > * {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
 input,
 select,
 textarea {
@@ -195,6 +204,43 @@ small {
   padding: 0;
 }
 
+.fila-viaje {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.fila-viaje > div {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+/* Con adjuntos, los datos del viaje van en su propia línea y las acciones debajo. */
+.fila-viaje:has(input[type='file']) > div {
+  flex-basis: 100%;
+}
+
+.fila-viaje label.archivo {
+  flex: 1 1 260px;
+  min-width: 0;
+  width: auto;
+}
+
+.fila-viaje input[type='file'] {
+  width: 100%;
+  min-width: 0;
+}
+
+.fila-viaje a {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* El mes es un subtítulo de la lista, no compite con «Viajes» ni «Crear viaje». */
+.panel > h2 {
+  margin-top: 6px;
+  font-size: 1.25rem;
+}
+
 .fila strong,
 .fila-viaje strong,
 .detalle p,
@@ -284,13 +330,37 @@ label {
 @media (max-width: 860px) {
   .escritorio,
   .alta,
-  .fila-viaje,
+  .novedad,
   .resumen {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     display: grid;
   }
 
+  /* Menú de secciones en rejilla para que el contenido no quede bajo una pantalla de botones. */
   aside {
     position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  aside p {
+    flex-basis: 100%;
+  }
+
+  aside button {
+    flex: 1 1 140px;
+  }
+}
+
+@media (max-width: 600px) {
+  .escritorio {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .fila {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
   }
 }

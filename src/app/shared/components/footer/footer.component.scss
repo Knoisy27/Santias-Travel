@@ -396,6 +396,11 @@ app-footer .newsletter-btn {
   color: vars.$gray-400;
   font-size: vars.$font-size-sm;
   margin: 0;
+
+  a {
+    color: vars.$gray-200;
+    text-decoration: underline;
+  }
 }
 
 .footer-bottom-links {

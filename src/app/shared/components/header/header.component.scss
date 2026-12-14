@@ -1,6 +1,13 @@
 @use '../../../../assets/styles/variables' as vars;
 @use '../../../../assets/styles/mixins' as mixins;
 
+// El menú horizontal (con logo y usuario) necesita ~1150px; por debajo se usa hamburguesa.
+@mixin menu-colapsado {
+  @media (max-width: #{vars.$breakpoint-xl - 81px}) {
+    @content;
+  }
+}
+
 .header {
   position: fixed;
   top: 0;
@@ -48,6 +55,8 @@
     }
   }
 
+  flex-shrink: 0;
+
   .brand-logo {
     height: 50px;
     width: auto;
@@ -86,7 +95,7 @@
   transition: all vars.$transition-fast;
   display: none !important;
 
-  @include mixins.mobile {
+  @include menu-colapsado {
     display: flex !important;
   }
 
@@ -101,20 +110,12 @@
     transition: all 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
     transform-origin: center;
     border-radius: 2px;
-
-    &:nth-child(1) {
-      transform-origin: top left;
-    }
-
-    &:nth-child(3) {
-      transform-origin: bottom left;
-    }
   }
 
   &.active {
     .hamburger-line {
       &:nth-child(1) {
-        transform: rotate(45deg) translate(3px, 3px);
+        transform: translateY(7px) rotate(45deg);
       }
 
       &:nth-child(2) {
@@ -123,7 +124,7 @@
       }
 
       &:nth-child(3) {
-        transform: rotate(-45deg) translate(3px, -3px);
+        transform: translateY(-7px) rotate(-45deg);
       }
     }
   }
@@ -142,7 +143,7 @@
   flex: 1;
   justify-content: space-between;
 
-  @include mixins.mobile {
+  @include menu-colapsado {
     position: fixed;
     top: 0;
     right: -100%;
@@ -172,11 +173,7 @@
   padding: 0;
   align-items: center;
 
-  @include mixins.tablet {
-    gap: vars.$spacing-md;
-  }
-
-  @include mixins.mobile {
+  @include menu-colapsado {
     @include mixins.flex-column;
     gap: vars.$spacing-sm;
     width: 100%;
@@ -200,11 +197,6 @@
       white-space: nowrap;
       display: block;
 
-      @include mixins.tablet {
-        padding: vars.$spacing-xs vars.$spacing-sm;
-        font-size: vars.$font-size-sm;
-      }
-
       &:hover {
         color: vars.$primary-blue;
         background-color: rgba(vars.$primary-blue, 0.05);
@@ -225,13 +217,13 @@
           background-color: vars.$primary-blue;
           border-radius: vars.$border-radius-full;
 
-          @include mixins.mobile {
+          @include menu-colapsado {
             display: none;
           }
         }
       }
 
-      @include mixins.mobile {
+      @include menu-colapsado {
         padding: vars.$spacing-md;
         font-size: vars.$font-size-lg;
         border-bottom: 1px solid vars.$gray-100;
@@ -257,7 +249,7 @@
   @include mixins.flex-center;
   gap: vars.$spacing-md;
 
-  @include mixins.mobile {
+  @include menu-colapsado {
     width: 100%;
     padding-top: vars.$spacing-lg;
     border-top: 1px solid vars.$gray-200;
@@ -287,11 +279,7 @@
   visibility: hidden;
   transition: all 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
 
-  @include mixins.tablet {
-    display: none;
-  }
-  
-  @include mixins.desktop {
+  @media (min-width: #{vars.$breakpoint-xl - 80px}) {
     display: none;
   }
 }
@@ -314,7 +302,7 @@
 }
 
 .navbar-menu.active {
-  @include mixins.mobile {
+  @include menu-colapsado {
     animation: slideInRight 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
   }
 }
