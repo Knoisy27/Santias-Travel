@@ -1,5 +1,11 @@
 export function aplicarDigito(digitos: string[], indice: number, crudo: string): number {
-  const valor = crudo.replace(/\D/g, '').slice(-1);
+  const limpio = crudo.replace(/\D/g, '');
+  // Autocompletar del celular, teclados que insertan todo de una vez o escribir muy rápido:
+  // llegan varios dígitos en una sola casilla y se reparten como si se hubieran pegado.
+  if (limpio.length > 2) {
+    return pegarDigitos(digitos, indice, limpio);
+  }
+  const valor = limpio.slice(-1);
   digitos[indice] = valor;
   return valor ? Math.min(indice + 1, digitos.length - 1) : indice;
 }

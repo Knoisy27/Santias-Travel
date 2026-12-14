@@ -47,7 +47,7 @@
               @for (caja of cajas; track caja) {
                 <input
                   inputmode="numeric"
-                  maxlength="1"
+                  maxlength="6"
                   autocomplete="one-time-code"
                   [attr.aria-label]="'Dígito ' + (caja + 1)"
                   (input)="digito($event, caja)"
