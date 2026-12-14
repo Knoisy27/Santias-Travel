@@ -49,6 +49,19 @@
               Contacto
             </a>
           </li>
+          @if (currentUser?.role === 'user') {
+            <li class="nav-item">
+              <a routerLink="/mi-viaje" class="nav-link" routerLinkActive="active" (click)="closeMenu()">
+                Mi viaje
+              </a>
+            </li>
+          } @else {
+            <li class="nav-item">
+              <a routerLink="/registro" class="nav-link" routerLinkActive="active" (click)="closeMenu()">
+                Registro
+              </a>
+            </li>
+          }
         </ul>
 
         <!-- Contact Info y Menú de Usuario -->
@@ -78,6 +91,17 @@
                     <button mat-menu-item routerLink="/admin/viajes" (click)="closeUserMenu()" class="admin-btn">
                       <mat-icon>admin_panel_settings</mat-icon>
                       <span>Administrar Viajes</span>
+                    </button>
+                    <button mat-menu-item routerLink="/admin/viajes-cliente" (click)="closeUserMenu()" class="admin-btn">
+                      <mat-icon>card_travel</mat-icon>
+                      <span>Viajes de clientes</span>
+                    </button>
+                    <mat-divider></mat-divider>
+                  }
+                  @if (currentUser?.role === 'user') {
+                    <button mat-menu-item routerLink="/mi-viaje" (click)="closeUserMenu()" class="admin-btn">
+                      <mat-icon>card_travel</mat-icon>
+                      <span>Mi viaje</span>
                     </button>
                     <mat-divider></mat-divider>
                   }

@@ -245,9 +245,15 @@ export class SessionManagerService {
       },
       error: (error: any) => {
         const errorTime = new Date().toLocaleTimeString();
-        console.error(`[${errorTime}] SessionManager: ❌ Error al extender sesión:`, error);
-        console.log(`[${errorTime}] SessionManager: 🚪 Forzando logout por error en extensión`);
-        this.forceLogout('No se pudo extender la sesión');
+        console.error(`[${errorTime}] SessionManager: Error al extender sesion:`, error);
+
+        const jwtVigente = this.authService.isAuthenticated() && !this.authService.isTokenExpired();
+        if (jwtVigente) {
+          console.log(`[${errorTime}] SessionManager: Extensión fallida, se mantiene la sesion porque el JWT sigue vigente`);
+          return;
+        }
+
+        this.forceLogout('No se pudo extender la sesion');
       }
     });
   }
@@ -315,10 +321,19 @@ export class SessionManagerService {
     console.log(`[${now}] SessionManager: 🔍 Validando sesión con backend`);
     this.authService.validateSession().subscribe({
       next: () => {
-        console.log(`[${now}] SessionManager: ✅ Sesión válida en navegación`);
+        console.log(`[${now}] SessionManager: Sesion valida en navegacion`);
       },
       error: (error) => {
-        console.log(`[${now}] SessionManager: ❌ Sesión inválida en navegación:`, error);
+        console.log(`[${now}] SessionManager: Error al validar sesion en navegacion:`, error);
+
+        const status = error?.status;
+        const jwtVigente = this.authService.isAuthenticated() && !this.authService.isTokenExpired();
+
+        if (status !== 401 || jwtVigente) {
+          console.log(`[${now}] SessionManager: Se mantiene la sesion local; JWT vigente o error no autenticado`);
+          return;
+        }
+
         this.forceLogout(SESSION_CONFIG.MESSAGES.SESSION_INVALID);
       }
     });

@@ -37,6 +37,27 @@ export const routes: Routes = [
         loadComponent: () => import('./features/contact/components/contact/contact.component').then(m => m.ContactComponent)
       },
       {
+        path: 'login',
+        loadComponent: () => import('./features/auth/components/login/login.component').then(m => m.LoginComponent),
+        data: { skipPrerender: true }
+      },
+      {
+        path: 'registro',
+        loadComponent: () => import('./features/viaje-cliente/registro/registro-viajero.component').then(m => m.RegistroViajeroComponent)
+      },
+      {
+        path: 'mi-viaje/:id/contrato',
+        canActivate: [AuthGuard],
+        data: { roles: ['USER'] },
+        loadComponent: () => import('./features/viaje-cliente/contrato/contrato-viaje.component').then(m => m.ContratoViajeComponent)
+      },
+      {
+        path: 'mi-viaje',
+        canActivate: [AuthGuard],
+        data: { roles: ['USER'] },
+        loadComponent: () => import('./features/viaje-cliente/mi-viaje/mi-viaje.component').then(m => m.MiViajeComponent)
+      },
+      {
         path: 'terminos',
         loadComponent: () => import('./features/legal/components/terms/terms.component').then(m => m.TermsComponent)
       },
@@ -73,15 +94,21 @@ export const routes: Routes = [
                 path: 'viajes/viajes-individuales/:id',
                 loadComponent: () => import('./features/trips-admin/components/viajes-individuales-form/viajes-individuales-form.component').then(m => m.ViajesIndividualesFormComponent),
                 data: { skipPrerender: true }
+              },
+              {
+                path: 'viajes-cliente',
+                loadComponent: () => import('./features/viaje-cliente/admin/viaje-asignado-admin.component').then(m => m.ViajeAsignadoAdminComponent),
+                data: { skipPrerender: true }
               }
         ]
       }
     ]
   },
   {
-    path: 'login',
-    loadComponent: () => import('./features/auth/components/login/login.component').then(m => m.LoginComponent),
-    data: { skipPrerender: true }
+    path: 'mi-viaje/:id/voucher',
+    canActivate: [AuthGuard],
+    data: { roles: ['USER', 'ADMIN', 'AGENT'], skipPrerender: true },
+    loadComponent: () => import('./features/viaje-cliente/voucher/voucher-viaje.component').then(m => m.VoucherViajeComponent)
   },
   {
     path: 'backend-test',

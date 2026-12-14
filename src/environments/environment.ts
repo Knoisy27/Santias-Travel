@@ -1,5 +1,5 @@
 // Cambiar esta variable para elegir entre dev y prod
-const USE_PROD = true; // true = producción, false = desarrollo
+const USE_PROD = false; // true = producción, false = desarrollo
 
 // Configuración de desarrollo
 const devConfig = {
@@ -21,7 +21,7 @@ const devConfig = {
 // Configuración de producción
 const prodConfig = {
   production: true,
-  apiUrl: 'https://api.santiastravel.cloud/api/v1',
+  apiUrl: 'https://api.santiastravel.com/api/v1',
   appName: 'Santias Travel',
   version: '1.0.0',
   enableAnalytics: true,

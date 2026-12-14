@@ -1,9 +1,10 @@
 import { Injectable, signal, computed, inject, Injector } from '@angular/core';
-import { Observable, BehaviorSubject, of } from 'rxjs';
+import { Observable, BehaviorSubject, of, throwError } from 'rxjs';
 import { tap, catchError, map, timeout } from 'rxjs/operators';
 import { ApiService } from './api.service';
 import { environment } from '../../../environments/environment';
 import { SessionEventsService } from './session-events.service';
+import { isJwtExpired } from '../utils/jwt-token.util';
 
 export interface LoginRequest {
   username: string;
@@ -24,7 +25,7 @@ export interface LoginResponse {
 export interface User {
   username: string;
   name: string;
-  role: 'admin' | 'agent';
+  role: 'admin' | 'agent' | 'user';
 }
 
 @Injectable({
@@ -86,38 +87,43 @@ export class AuthService {
     
     // Hacer petición directa sin envolver en ApiResponse
     return this.apiService['http'].post<LoginResponse>(`${this.apiService['baseUrl']}/auth/login`, credentials, {
-      withCredentials: true // CRÍTICO para cookies
-    })
-      .pipe(
-        tap(data => {
-          // Mapear la respuesta del backend al formato esperado
-          const user = {
-            username: data.username,
-            name: `${data.nombre} ${data.apellido}`.trim(),
-            role: data.rol.toLowerCase() as 'admin' | 'agent'
-          };
-          // Usar accessToken directamente (ya incluye "Bearer ")
-          this.setAuthData(data.accessToken, user);
-          
-          // Emitir evento de login exitoso
-          this.sessionEvents.emitLoginSuccess();
-          
-          // Activar timer después del login con un pequeño delay para permitir redirección
-          setTimeout(() => {
-            this.activateTimerAfterLogin();
-          }, 500);
-        }),
-        catchError(error => {
-          console.error(' Error en login:', {
-            status: error.status,
-            statusText: error.statusText,
-            message: error.message,
-            url: error.url,
-            error: error.error
-          });
-          throw error;
-        })
-      );
+      withCredentials: true
+    }).pipe(tap(data => this.guardarSesion(data)), catchError(error => this.falloLogin(error)));
+  }
+
+  pedirCodigo(correo: string, proposito: 'INGRESO' | 'REGISTRO'): Observable<{ mensaje: string }> {
+    return this.apiService['http'].post<{ mensaje: string }>(`${this.apiService['baseUrl']}/auth/codigo`, {
+      correo,
+      proposito
+    });
+  }
+
+  ingresarConCodigo(correo: string, codigo: string): Observable<LoginResponse> {
+    return this.apiService['http'].post<LoginResponse>(`${this.apiService['baseUrl']}/auth/ingreso`, {
+      correo,
+      codigo
+    }, { withCredentials: true }).pipe(
+      tap(data => this.guardarSesion(data)),
+      catchError(error => this.falloLogin(error))
+    );
+  }
+
+  private guardarSesion(data: LoginResponse): void {
+    const user = {
+      username: data.username,
+      name: `${data.nombre} ${data.apellido}`.trim(),
+      role: data.rol.toLowerCase() as User['role']
+    };
+    this.setAuthData(data.accessToken, user);
+    this.sessionEvents.emitLoginSuccess();
+    setTimeout(() => {
+      this.activateTimerAfterLogin();
+    }, 500);
+  }
+
+  private falloLogin(error: unknown): Observable<never> {
+    console.error('Error en login:', error);
+    return throwError(() => error);
   }
   
   /**
@@ -183,7 +189,7 @@ export class AuthService {
   /**
    * Verificar si el usuario tiene un rol específico
    */
-  hasRole(role: 'admin' | 'agent'): boolean {
+  hasRole(role: User['role']): boolean {
     const user = this._user();
     return user?.role === role;
   }
@@ -214,15 +220,10 @@ export class AuthService {
    */
   isTokenExpired(): boolean {
     const token = this._token();
-    if (!token) return true;
-    
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      const currentTime = Date.now() / 1000;
-      return payload.exp < currentTime;
-    } catch {
+    if (!token) {
       return true;
     }
+    return isJwtExpired(token);
   }
   
   /**

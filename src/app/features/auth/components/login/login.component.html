@@ -1,0 +1,94 @@
+<div class="zona">
+  <main>
+    <aside class="contexto">
+      <div>
+        <span class="pastilla">Portal del viajero</span>
+        <h2>Todo tu viaje en un solo lugar</h2>
+        <p>Consulta tu itinerario, registra a tus acompañantes, sube sus documentos y firma tu contrato sin contraseñas.</p>
+      </div>
+      <ul>
+        <li><span class="material-symbols-outlined">mark_email_read</span>Acceso seguro con código de 6 dígitos enviado a tu correo.</li>
+        <li><span class="material-symbols-outlined">description</span>Cotización, estado de cuenta, contrato digital y voucher.</li>
+        <li><span class="material-symbols-outlined acento">group</span>Seguimiento claro de documentos para ti y tus acompañantes.</li>
+      </ul>
+    </aside>
+
+    <div class="flujo">
+      @if (vista() === 'correo') {
+        <section class="tarjeta">
+          <h1>Ingresa a tu viaje</h1>
+          <p>Te llega un código de 6 dígitos, sirve una vez y vence en 10 minutos.</p>
+          <form [formGroup]="form" (ngSubmit)="enviarCodigo()">
+            <label>
+              <span>Correo electrónico</span>
+              <input type="email" formControlName="correo" placeholder="tu.correo@ejemplo.com" autocomplete="email">
+              @if (form.controls.correo.touched && form.controls.correo.invalid) {
+                <small>Ingresa un correo electrónico válido</small>
+              }
+            </label>
+            <button class="principal" type="submit" [disabled]="cargando()">Enviar código</button>
+          </form>
+          <div class="pie-tarjeta">
+            <a routerLink="/registro">Crear cuenta de viajero</a>
+          </div>
+        </section>
+      }
+
+      @if (vista() === 'codigo') {
+        <section class="tarjeta">
+          <h1>Escribe tu código</h1>
+          <p class="enviado">
+            Enviado a <strong>{{ form.controls.correo.value }}</strong>
+            <button type="button" class="texto" (click)="cambiarCorreo()">Cambiar</button>
+          </p>
+          <form [formGroup]="form" (ngSubmit)="entrarConCodigo()">
+            <span class="etiqueta">Código de 6 dígitos</span>
+            <div class="cajas">
+              @for (caja of cajas; track caja) {
+                <input
+                  inputmode="numeric"
+                  maxlength="1"
+                  autocomplete="one-time-code"
+                  [attr.aria-label]="'Dígito ' + (caja + 1)"
+                  (input)="digito($event, caja)"
+                  (paste)="pegar($event, caja)"
+                  (keydown)="tecla($event, caja)">
+              }
+            </div>
+            <button class="principal" type="submit" [disabled]="cargando() || form.controls.codigo.value.length < 6">Entrar</button>
+          </form>
+          <div class="pie-codigo">
+            <button type="button" class="texto" (click)="enviarCodigo()" [disabled]="cargando()">Reenviar código</button>
+            <span>Vence en <strong>{{ reloj() }}</strong></span>
+          </div>
+        </section>
+      }
+
+      @if (vista() === 'agencia') {
+        <section class="tarjeta">
+          <span class="pastilla">Personal de agencia</span>
+          <h1>Entrar como agencia</h1>
+          <p>Acceso exclusivo para administradores y agentes de Santias Travel.</p>
+          <form [formGroup]="form" (ngSubmit)="entrarAgencia()">
+            <label>
+              <span>Usuario</span>
+              <input formControlName="usuario" placeholder="Nombre de usuario" autocomplete="username">
+            </label>
+            <label>
+              <span>Contraseña</span>
+              <input type="password" formControlName="password" placeholder="Ingresa tu contraseña" autocomplete="current-password">
+            </label>
+            <button class="principal" type="submit" [disabled]="cargando()">Entrar al escritorio</button>
+          </form>
+          <div class="pie-tarjeta">
+            <button type="button" class="texto" (click)="vista.set('correo')">Volver al acceso de viajero</button>
+          </div>
+        </section>
+      }
+
+      @if (vista() !== 'agencia') {
+        <button type="button" class="agencia" (click)="vista.set('agencia')">Entrar como agencia</button>
+      }
+    </div>
+  </main>
+</div>

@@ -26,7 +26,7 @@ export class SEOService {
   private meta = inject(Meta);
   private platformId = inject(PLATFORM_ID);
 
-  private readonly baseUrl = 'https://santiastravel.cloud';
+  private readonly baseUrl = 'https://santiastravel.com';
   
   private readonly defaultData: SEOData = {
     title: 'Santias Travel - Agencia de Viajes en Colombia',
@@ -45,8 +45,8 @@ export class SEOService {
       'Cancún',
       'República Dominicana'
     ],
-    image: 'https://santiastravel.cloud/assets/images/og-image.jpg',
-    url: 'https://santiastravel.cloud',
+    image: 'https://santiastravel.com/assets/images/og-image.jpg',
+    url: 'https://santiastravel.com',
     type: 'website',
     author: 'Santias Travel'
   };

@@ -1,0 +1,155 @@
+.pagina-viaje {
+  min-height: calc(100vh - 88px);
+  background:
+    linear-gradient(180deg, rgba(59, 89, 152, 0.12), transparent 240px),
+    #f4f7fb;
+  padding: 28px 16px 72px;
+}
+
+.hoja {
+  max-width: 920px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 18px 48px rgba(31, 41, 55, 0.08);
+  overflow: hidden;
+}
+
+.franja {
+  background: #3b5998;
+  color: #fff;
+  padding: 28px 32px 22px;
+}
+
+.franja h1,
+.bloque h2,
+.bloque h3 {
+  font-family: Poppins, Inter, sans-serif;
+  margin: 0;
+}
+
+.franja h1 {
+  font-size: 1.85rem;
+  letter-spacing: -0.03em;
+}
+
+.franja p {
+  margin: 8px 0 0;
+  max-width: 62ch;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.cuerpo {
+  padding: 28px 32px 40px;
+  display: grid;
+  gap: 22px;
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 16px;
+}
+
+.ancho {
+  grid-column: 1 / -1;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+  margin: 0;
+}
+
+.datos div {
+  min-width: 0;
+}
+
+.datos dt {
+  font-size: 0.78rem;
+  color: #6b7280;
+  margin-bottom: 2px;
+}
+
+.datos dd {
+  margin: 0;
+  color: #1f2937;
+  font-weight: 600;
+}
+
+.bloque {
+  border-top: 1px solid #e5e7eb;
+  padding-top: 18px;
+  display: grid;
+  gap: 14px;
+}
+
+.aviso {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff7ed;
+  color: #9a3412;
+}
+
+.aviso.listo {
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+.persona {
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: grid;
+  gap: 8px;
+}
+
+.archivo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+input[type='file'] {
+  max-width: 100%;
+}
+
+.lista-viajes {
+  display: grid;
+  gap: 14px;
+}
+
+.viaje-item {
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+}
+
+@media (max-width: 720px) {
+  .rejilla,
+  .datos {
+    grid-template-columns: 1fr;
+  }
+
+  .franja,
+  .cuerpo {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+}

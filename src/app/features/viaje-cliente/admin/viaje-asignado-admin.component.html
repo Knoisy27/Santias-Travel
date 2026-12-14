@@ -1,0 +1,295 @@
+<section class="escritorio">
+  <aside>
+    @if (authNombre(); as persona) {
+      <p class="quien">{{ persona.name }}</p>
+      <p class="rol">{{ persona.role === 'admin' ? 'Administrador' : 'Agente' }}</p>
+    }
+    <button type="button" [class.activa]="seccion() === 'inicio'" (click)="seccion.set('inicio')">Escritorio</button>
+    <button type="button" [class.activa]="seccion() === 'viajeros'" (click)="seccion.set('viajeros')">Viajeros</button>
+    <button type="button" [class.activa]="seccion() === 'viajes'" (click)="seccion.set('viajes')">Viajes</button>
+    @if (esAdmin()) {
+      <button type="button" [class.activa]="seccion() === 'vouchers'" (click)="seccion.set('vouchers')">Vouchers</button>
+    }
+    <p class="marca">Sede Tuluá · Operación privada</p>
+  </aside>
+
+  <div class="panel">
+    @if (seccion() === 'inicio') {
+      <header>
+        <h1>Escritorio operativo</h1>
+      </header>
+      <div class="resumen">
+        <button type="button" class="tarjeta cifra" (click)="seccion.set('viajes')">
+          <span>Viajes próximos</span>
+          <strong>{{ viajesProximos() }}</strong>
+        </button>
+        <button type="button" class="tarjeta cifra" (click)="seccion.set('viajes')">
+          <span>Contratos por firmar</span>
+          <strong>{{ contratosPorFirmar() }}</strong>
+        </button>
+        <button type="button" class="tarjeta cifra" (click)="seccion.set('viajeros')">
+          <span>Fotos de documentos pendientes</span>
+          <strong>{{ fotosPendientes() }}</strong>
+        </button>
+      </div>
+      <button type="button" class="tarjeta modulo" (click)="seccion.set('viajeros')">
+        <strong>Viajeros</strong>
+        <span>Consulta titulares, acompañantes por viaje, estado de documentos y crea nuevos viajes.</span>
+      </button>
+      <button type="button" class="tarjeta modulo" (click)="seccion.set('viajes')">
+        <strong>Viajes</strong>
+        <span>Gestiona salidas próximas por mes, sube cotizaciones, estados de cuenta y registra novedades.</span>
+      </button>
+      @if (esAdmin()) {
+        <button type="button" class="tarjeta modulo" (click)="seccion.set('vouchers')">
+          <strong>Vouchers</strong>
+          <span>Revisa vouchers generados y controla su visibilidad para cada viajero.</span>
+        </button>
+      }
+    }
+
+    @if (seccion() === 'viajeros') {
+      <header>
+        <h1>Viajeros</h1>
+        <input [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" placeholder="Número de documento">
+      </header>
+      @for (viajero of viajerosFiltrados(); track viajero.idViajero) {
+        <article class="tarjeta">
+          <button type="button" class="fila" (click)="abierto.set(abierto() === viajero.idViajero ? null : viajero.idViajero)">
+            <strong>{{ viajero.nombres }} {{ viajero.apellidos }}</strong>
+            <span>{{ viajero.tipoDocumento }} {{ viajero.numeroDocumento }}</span>
+            <small>Registro {{ viajero.fechaRegistro || 'sin fecha' }} · Fotos {{ viajero.fotosCompletas ? 'completas' : 'incompletas' }}</small>
+          </button>
+          @if (abierto() === viajero.idViajero) {
+            <div class="detalle">
+              <p>{{ viajero.correo }}</p>
+              <button type="button" class="principal" (click)="crearDesde(viajero.idViajero)">Crear viaje</button>
+              @for (viaje of viajesDe(viajero.idViajero); track viaje.id) {
+                <p>{{ viaje.destino }} · {{ fechaLarga(viaje.fechaSalida) }} al {{ fechaLarga(viaje.fechaRegreso) }} · {{ viaje.estado }} · Contrato {{ viaje.firmado ? 'firmado' : 'pendiente' }} · Voucher {{ viaje.voucherVisible ? 'visible' : 'oculto' }}</p>
+              }
+            </div>
+          }
+        </article>
+      }
+    }
+
+    @if (seccion() === 'viajes') {
+      <header>
+        <h1>Viajes</h1>
+        <div class="filtros">
+          <input [value]="filtroDestino()" (input)="filtroDestino.set($any($event.target).value)" placeholder="Destino">
+          <input [value]="filtroDocumento()" (input)="filtroDocumento.set($any($event.target).value)" placeholder="Documento del titular">
+          <input type="month" [value]="filtroMes()" (input)="filtroMes.set($any($event.target).value)">
+          <select [value]="filtroEstado()" (change)="filtroEstado.set($any($event.target).value)">
+            <option value="">Estado</option>
+            <option value="PROGRAMADO">Programado</option>
+            <option value="EN_CURSO">En curso</option>
+            <option value="REPROGRAMADO">Reprogramado</option>
+            <option value="DEMORADO">Demorado</option>
+            <option value="CANCELADO">Cancelado</option>
+          </select>
+        </div>
+      </header>
+
+      <div class="pestanas">
+        <button type="button" [class.activa]="vistaViajes() === 'proximos'" (click)="vistaViajes.set('proximos')">Próximos</button>
+        <button type="button" [class.activa]="vistaViajes() === 'resto'" (click)="vistaViajes.set('resto')">En curso, reprogramados y cerrados</button>
+      </div>
+
+      @if (vistaViajes() === 'proximos') {
+        @for (grupo of gruposProximos(); track grupo.mes) {
+          <h2>{{ grupo.mes }}</h2>
+          @for (viaje of grupo.viajes; track viaje.id) {
+            <ng-container *ngTemplateOutlet="filaViaje; context: { $implicit: viaje }"></ng-container>
+          }
+        }
+      } @else {
+        @for (viaje of resto(); track viaje.id) {
+          <ng-container *ngTemplateOutlet="filaViaje; context: { $implicit: viaje }"></ng-container>
+        }
+      }
+
+      <form class="alta" [formGroup]="form" (ngSubmit)="crear()">
+        <h2>Crear viaje</h2>
+        <label>
+          <span>Titular</span>
+          <select formControlName="idViajero" [class.invalido]="mensaje('idViajero')">
+            <option [ngValue]="null">Elige un viajero registrado</option>
+            @for (viajero of viajeros(); track viajero.idViajero) {
+              <option [ngValue]="viajero.idViajero">{{ viajero.nombres }} {{ viajero.apellidos }} · {{ viajero.numeroDocumento }}</option>
+            }
+          </select>
+          @if (mensaje('idViajero'); as texto) { <small>{{ texto }}</small> }
+        </label>
+        <label>
+          <span>Destino</span>
+          <input formControlName="destino" [class.invalido]="mensaje('destino')">
+          @if (mensaje('destino'); as texto) { <small>{{ texto }}</small> }
+        </label>
+        <label>
+          <span>Alcance</span>
+          <select formControlName="alcance" [class.invalido]="mensaje('alcance')">
+            <option value="">Elige</option>
+            <option value="NACIONAL">Nacional</option>
+            <option value="INTERNACIONAL">Internacional</option>
+          </select>
+          @if (mensaje('alcance'); as texto) { <small>{{ texto }}</small> }
+        </label>
+        <label>
+          <span>Fecha de salida</span>
+          <input type="date" formControlName="fechaSalida" [class.invalido]="mensaje('fechaSalida')">
+          @if (mensaje('fechaSalida'); as texto) { <small>{{ texto }}</small> }
+        </label>
+        <label>
+          <span>Fecha de regreso</span>
+          <input type="date" formControlName="fechaRegreso" [class.invalido]="mensaje('fechaRegreso')">
+          @if (mensaje('fechaRegreso'); as texto) { <small>{{ texto }}</small> }
+        </label>
+        @if (ciclo()) { <p class="ciclo">Ciclo: {{ ciclo() }}</p> }
+        <label><span>Ciudad de salida</span><input formControlName="ciudadSalida" [class.invalido]="mensaje('ciudadSalida')">@if (mensaje('ciudadSalida'); as texto) { <small>{{ texto }}</small> }</label>
+        <label><span>Ciudad destino</span><input formControlName="ciudadDestino" [class.invalido]="mensaje('ciudadDestino')">@if (mensaje('ciudadDestino'); as texto) { <small>{{ texto }}</small> }</label>
+        <label><span>Hospedaje</span><input formControlName="hospedaje" [class.invalido]="mensaje('hospedaje')">@if (mensaje('hospedaje'); as texto) { <small>{{ texto }}</small> }</label>
+        <label>
+          <span>Traslado</span>
+          <select formControlName="traslado" [class.invalido]="mensaje('traslado')">
+            <option [ngValue]="null">Elige</option>
+            <option [ngValue]="true">Sí</option>
+            <option [ngValue]="false">No</option>
+          </select>
+          @if (mensaje('traslado'); as texto) { <small>{{ texto }}</small> }
+        </label>
+        <label>
+          <span>Alimentación</span>
+          <select formControlName="tipoAlimentacion" [class.invalido]="mensaje('tipoAlimentacion')">
+            <option value="">Elige</option>
+            @for (item of alimentacion; track item.value) {
+              <option [value]="item.value">{{ item.label }}</option>
+            }
+          </select>
+          @if (mensaje('tipoAlimentacion'); as texto) { <small>{{ texto }}</small> }
+        </label>
+        @if (todoIncluido()) {
+          <label class="ancho">
+            <span>Qué incluye</span>
+            <textarea formControlName="detalleAlimentacion" rows="3" [class.invalido]="mensaje('detalleAlimentacion')"></textarea>
+            @if (mensaje('detalleAlimentacion'); as texto) { <small>{{ texto }}</small> }
+          </label>
+        }
+        <label><span>Tour</span><input formControlName="tour"></label>
+        <label>
+          <span>Asistencia médica</span>
+          <select formControlName="asistenciaMedica" [class.invalido]="mensaje('asistenciaMedica')">
+            <option [ngValue]="null">Elige</option>
+            <option [ngValue]="true">Sí</option>
+            <option [ngValue]="false">No</option>
+          </select>
+        </label>
+        <label>
+          <span>Vuelo de ida</span>
+          <select formControlName="vueloIda" [class.invalido]="mensaje('vueloIda')">
+            <option [ngValue]="null">Elige</option>
+            <option [ngValue]="true">Sí</option>
+            <option [ngValue]="false">No</option>
+          </select>
+        </label>
+        <label>
+          <span>Vuelo de regreso</span>
+          <select formControlName="vueloRegreso" [class.invalido]="mensaje('vueloRegreso')">
+            <option [ngValue]="null">Elige</option>
+            <option [ngValue]="true">Sí</option>
+            <option [ngValue]="false">No</option>
+          </select>
+        </label>
+        <label>
+          <span>Acomodación</span>
+          <select formControlName="acomodacion" [class.invalido]="mensaje('acomodacion')">
+            <option value="">Elige</option>
+            @for (item of acomodaciones; track item.value) {
+              <option [value]="item.value">{{ item.label }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>Valor total</span>
+          <input type="number" min="0" formControlName="valorTotal" [class.invalido]="mensaje('valorTotal')">
+          @if (mensaje('valorTotal'); as texto) { <small>{{ texto }}</small> }
+        </label>
+        <button class="principal" type="submit" [disabled]="guardando()">Guardar viaje</button>
+      </form>
+    }
+
+    @if (seccion() === 'vouchers' && esAdmin()) {
+      <header>
+        <h1>Vouchers</h1>
+        <div class="filtros">
+          <input [value]="filtroDocumento()" (input)="filtroDocumento.set($any($event.target).value)" placeholder="Documento del titular">
+          <input [value]="filtroDestino()" (input)="filtroDestino.set($any($event.target).value)" placeholder="Destino">
+          <input type="month" [value]="filtroMes()" (input)="filtroMes.set($any($event.target).value)">
+          <select [value]="filtroVisible()" (change)="filtroVisible.set($any($event.target).value)">
+            <option value="">Visible para el cliente</option>
+            <option value="si">Sí</option>
+            <option value="no">No</option>
+          </select>
+        </div>
+      </header>
+      @for (viaje of vouchers(); track viaje.id) {
+        <article class="tarjeta fila-viaje">
+          <div>
+            <strong>{{ viaje.codigoVoucher }} · {{ viaje.destino }}</strong>
+            <span>{{ viaje.titular }} · {{ viaje.numeroDocumento }}</span>
+            <small>Salida {{ fechaLarga(viaje.fechaSalida) }} · {{ viaje.voucherVisible ? 'Visible para el cliente' : 'Oculto para el cliente' }}</small>
+          </div>
+          <button type="button" class="archivo" (click)="cambiarVisibilidad(viaje)">{{ viaje.voucherVisible ? 'Ocultar al cliente' : 'Mostrar al cliente' }}</button>
+          <a [routerLink]="['/mi-viaje', viaje.id, 'voucher']">Previsualizar</a>
+        </article>
+      }
+    }
+  </div>
+</section>
+
+<ng-template #filaViaje let-viaje>
+  <article class="tarjeta fila-viaje">
+    <div>
+      <strong>{{ viaje.destino }}</strong>
+      <span>{{ viaje.titular }} · {{ viaje.numeroDocumento }} · {{ viaje.estado }}</span>
+      <small>{{ fechaLarga(viaje.fechaSalida) }} al {{ fechaLarga(viaje.fechaRegreso) }} · {{ pesos(viaje.valorTotal) }}</small>
+    </div>
+    <label class="archivo">Cotización<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" (change)="subir(viaje, 'cotizacion', $event)"></label>
+    <label class="archivo">Estado de cuenta<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" (change)="subir(viaje, 'estado-cuenta', $event)"></label>
+    <button type="button" class="archivo" (click)="abrirNovedad(viaje)">Novedad</button>
+    <a [routerLink]="['/mi-viaje', viaje.id, 'voucher']">Voucher</a>
+  </article>
+  @if (novedadAbierta() === viaje.id) {
+    <form class="novedad" [formGroup]="novedad" (ngSubmit)="guardarNovedad(viaje)">
+      <p>Contratado: {{ fechaLarga(viaje.fechaSalidaContratada) }} al {{ fechaLarga(viaje.fechaRegresoContratada) }}. Lo vigente cambia con esta novedad.</p>
+      <label>
+        <span>Qué pasó</span>
+        <textarea formControlName="motivo" rows="2" [class.invalido]="mensajeNovedad('motivo')"></textarea>
+        @if (mensajeNovedad('motivo'); as texto) { <small>{{ texto }}</small> }
+      </label>
+      <label>
+        <span>Estado</span>
+        <select formControlName="estado" [class.invalido]="mensajeNovedad('estado')">
+          <option value="">Elige</option>
+          <option value="EN_CURSO">En curso</option>
+          <option value="REPROGRAMADO">Reprogramado</option>
+          <option value="DEMORADO">Demorado</option>
+          <option value="CANCELADO">Cancelado</option>
+        </select>
+        @if (mensajeNovedad('estado'); as texto) { <small>{{ texto }}</small> }
+      </label>
+      <label>
+        <span>Nueva salida</span>
+        <input type="date" formControlName="fechaSalida" [class.invalido]="mensajeNovedad('fechaSalida')">
+        @if (mensajeNovedad('fechaSalida'); as texto) { <small>{{ texto }}</small> }
+      </label>
+      <label>
+        <span>Nuevo regreso</span>
+        <input type="date" formControlName="fechaRegreso" [class.invalido]="mensajeNovedad('fechaRegreso')">
+        @if (mensajeNovedad('fechaRegreso'); as texto) { <small>{{ texto }}</small> }
+      </label>
+      @if (cicloNovedad()) { <p class="ciclo">Ciclo vigente: {{ cicloNovedad() }}</p> }
+      <button class="principal" type="submit" [disabled]="guardandoNovedad()">Guardar novedad</button>
+    </form>
+  }
+</ng-template>
