@@ -17,7 +17,6 @@
       <h2>{{ dato.firmado ? 'Contrato firmado' : 'Lee el contrato antes de firmar' }}</h2>
       @if (pdfUrl()) {
         <a class="abrir" [href]="pdfUrl()" target="_blank" rel="noopener">Abrir contrato (PDF)</a>
-        <iframe class="vista" [src]="pdfVista()" title="Contrato del viaje"></iframe>
       } @else if (errorPdf()) {
         <p>{{ errorPdf() }}</p>
       } @else {

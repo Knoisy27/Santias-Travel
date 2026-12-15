@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, sig
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { DomSanitizer, SafeResourceUrl, Title } from '@angular/platform-browser';
+import { Title } from '@angular/platform-browser';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { fechaLarga, ViajeDetalle } from '../viaje-cliente.models';
 import { mensajeError, ViajeClienteService } from '../viaje-cliente.service';
@@ -27,9 +27,7 @@ export class ContratoViajeComponent {
   readonly errorFirma = signal('');
   readonly fechaLarga = fechaLarga;
   readonly pdfUrl = signal('');
-  readonly pdfVista = signal<SafeResourceUrl | null>(null);
   readonly errorPdf = signal('');
-  private readonly sanitizer = inject(DomSanitizer);
   private trazado = false;
   private dibujando = false;
 
@@ -145,7 +143,6 @@ export class ContratoViajeComponent {
         this.liberarPdf();
         const url = URL.createObjectURL(blob);
         this.pdfUrl.set(url);
-        this.pdfVista.set(this.sanitizer.bypassSecurityTrustResourceUrl(url));
       },
       // La respuesta de error también llega como Blob: hay que leerla para mostrar el motivo.
       error: async (error: HttpErrorResponse) => {
