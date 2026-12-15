@@ -1,6 +1,13 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, input, output } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { DatosPersona, TIPOS_DOCUMENTO } from '../viaje-cliente.models';
+import {
+  DatosPersona,
+  formatoDocumento,
+  mensajeFormatoDocumento,
+  normalizarDocumento,
+  TIPOS_DOCUMENTO
+} from '../viaje-cliente.models';
 
 /** Formulario de una persona: la agencia edita con él y el viajero pide el cambio. */
 @Component({
@@ -13,6 +20,7 @@ import { DatosPersona, TIPOS_DOCUMENTO } from '../viaje-cliente.models';
 })
 export class PersonaFormComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly inicial = input.required<DatosPersona>();
   readonly textoBoton = input('Guardar cambios');
@@ -26,7 +34,7 @@ export class PersonaFormComponent implements OnInit {
     nombres: ['', [Validators.required, Validators.maxLength(100)]],
     apellidos: ['', [Validators.required, Validators.maxLength(100)]],
     tipoDocumento: ['', Validators.required],
-    numeroDocumento: ['', [Validators.required, Validators.maxLength(30)]],
+    numeroDocumento: ['', [Validators.required, Validators.maxLength(30), formatoDocumento]],
     pasaporte: ['', Validators.maxLength(30)],
     fechaNacimiento: ['', Validators.required],
     celular: ['', [Validators.required, Validators.maxLength(20)]],
@@ -37,6 +45,16 @@ export class PersonaFormComponent implements OnInit {
   ngOnInit(): void {
     const datos = this.inicial();
     this.form.patchValue({ ...datos, pasaporte: datos.pasaporte ?? '' });
+    this.form.controls.tipoDocumento.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.form.controls.numeroDocumento.updateValueAndValidity());
+  }
+
+  mensajeDocumento(): string {
+    const control = this.form.controls.numeroDocumento;
+    return control.touched && control.hasError('formato')
+      ? mensajeFormatoDocumento(this.form.controls.tipoDocumento.value)
+      : '';
   }
 
   falla(campo: keyof DatosPersona): boolean {
@@ -50,6 +68,9 @@ export class PersonaFormComponent implements OnInit {
       return;
     }
     const { comentario, ...datos } = this.form.getRawValue();
-    this.enviar.emit({ datos, comentario: comentario.trim() || null });
+    this.enviar.emit({
+      datos: { ...datos, numeroDocumento: normalizarDocumento(datos.numeroDocumento) },
+      comentario: comentario.trim() || null
+    });
   }
 }
