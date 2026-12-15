@@ -75,10 +75,12 @@
             <div class="newsletter-input-group">
               <mat-form-field class="newsletter-field">
                 <input matInput 
-                       type="email" 
+                       type="email"
+                       autocomplete="email"
+                       aria-label="Correo electrónico para el boletín"
                        formControlName="email"
                        placeholder="Email">
-                <mat-icon matSuffix>email</mat-icon>
+                <mat-icon matSuffix aria-hidden="true">email</mat-icon>
                 @if (newsletterForm.get('email')?.hasError('email') && newsletterForm.get('email')?.touched) {
                   <mat-error>Ingresa un email válido</mat-error>
                 }

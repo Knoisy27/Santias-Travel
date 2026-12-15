@@ -3,41 +3,78 @@
     <div class="row">
       <div class="col-12">
         <h1 class="page-title">Administración de Viajes</h1>
-        
+
         <div class="trips-sections">
-          <!-- Viajes Grupales -->
-          <div class="trip-section">
-            <h2 class="section-title">Viajes Grupales</h2>
+          <section class="trip-section" aria-labelledby="titulo-grupales">
+            <h2 class="section-title" id="titulo-grupales">Viajes Grupales</h2>
             <div class="section-content">
               <p>Gestiona los viajes grupales disponibles</p>
-              
-              <!-- Botones de acción -->
-                  <div class="action-buttons">
-                    <button mat-raised-button color="primary" routerLink="/admin/viajes/viajes-grupales">
-                      <mat-icon>add</mat-icon>
-                      Agregar Viaje Grupal
-                    </button>
-                  </div>
+              <div class="action-buttons">
+                <button mat-raised-button color="primary" routerLink="/admin/viajes/viajes-grupales">
+                  <mat-icon>add</mat-icon>
+                  Agregar Viaje Grupal
+                </button>
+              </div>
+              <ng-container
+                *ngTemplateOutlet="lista; context: { filas: grupales(), estado: estadoGrupales(), ruta: '/admin/viajes/viajes-grupales', tipo: 'grupal' }">
+              </ng-container>
             </div>
-          </div>
+          </section>
 
-                <!-- Viajes Individuales -->
-                <div class="trip-section">
-                  <h2 class="section-title">Viajes Individuales</h2>
-                  <div class="section-content">
-                    <p>Gestiona los viajes individuales disponibles</p>
-                    
-                    <!-- Botones de acción -->
-                    <div class="action-buttons">
-                      <button mat-raised-button color="primary" routerLink="/admin/viajes/viajes-individuales">
-                        <mat-icon>add</mat-icon>
-                        Agregar Viaje Individual
-                      </button>
-                    </div>
-                  </div>
-                </div>
+          <section class="trip-section" aria-labelledby="titulo-individuales">
+            <h2 class="section-title" id="titulo-individuales">Viajes Individuales</h2>
+            <div class="section-content">
+              <p>Gestiona los viajes individuales disponibles</p>
+              <div class="action-buttons">
+                <button mat-raised-button color="primary" routerLink="/admin/viajes/viajes-individuales">
+                  <mat-icon>add</mat-icon>
+                  Agregar Viaje Individual
+                </button>
+              </div>
+              <ng-container
+                *ngTemplateOutlet="lista; context: { filas: individuales(), estado: estadoIndividuales(), ruta: '/admin/viajes/viajes-individuales', tipo: 'individual' }">
+              </ng-container>
+            </div>
+          </section>
         </div>
       </div>
     </div>
   </div>
 </div>
+
+<ng-template #lista let-filas="filas" let-estado="estado" let-ruta="ruta" let-tipo="tipo">
+  @if (estado === 'cargando') {
+    <p class="lista-aviso">Cargando viajes…</p>
+  } @else if (estado === 'error') {
+    <p class="lista-aviso lista-error">
+      No se pudieron cargar los viajes.
+      <button type="button" class="enlace" (click)="tipo === 'grupal' ? cargarGrupales() : cargarIndividuales()">Reintentar</button>
+    </p>
+  } @else if (filas.length === 0) {
+    <p class="lista-aviso">Todavía no hay viajes publicados.</p>
+  } @else {
+    <ul class="lista-viajes">
+      @for (fila of filas; track fila.id) {
+        <li class="fila-viaje">
+          <div class="fila-datos">
+            <span class="fila-nombre">{{ fila.nombre }}</span>
+            <span class="fila-detalle">
+              @if (fechas(fila)) { <span>{{ fechas(fila) }}</span> }
+              @if (fila.valor) { <span>{{ precio(fila.valor) }}</span> }
+              @if (fila.agotado) { <span class="fila-agotado">Agotado</span> }
+            </span>
+          </div>
+          <div class="fila-acciones">
+            <a mat-stroked-button [routerLink]="[ruta, fila.id]" [attr.aria-label]="'Editar ' + fila.nombre">
+              <mat-icon>edit</mat-icon> Editar
+            </a>
+            <button mat-stroked-button color="warn" type="button" [attr.aria-label]="'Eliminar ' + fila.nombre"
+                    (click)="tipo === 'grupal' ? eliminarGrupal(fila) : eliminarIndividual(fila)">
+              <mat-icon>delete</mat-icon> Eliminar
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</ng-template>

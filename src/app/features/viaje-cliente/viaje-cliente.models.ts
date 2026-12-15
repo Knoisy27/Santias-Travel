@@ -1,3 +1,5 @@
+import { AbstractControl, ValidationErrors } from '@angular/forms';
+
 export interface RegistroViajero {
   nombres: string;
   apellidos: string;
@@ -206,4 +208,35 @@ export function pesos(valor: number): string {
 export function fechaLarga(iso: string): string {
   const fecha = new Date(`${iso}T00:00:00`);
   return new Intl.DateTimeFormat('es-CO', { dateStyle: 'long' }).format(fecha);
+}
+
+const FORMATOS_DOCUMENTO: Record<string, RegExp> = {
+  CC: /^\d{5,10}$/,
+  CE: /^\d{3,10}$/,
+  TI: /^\d{7,11}$/,
+  RC: /^\d{7,11}$/,
+  PPT: /^\d{5,15}$/,
+  PASAPORTE: /^[A-Z0-9]{5,20}$/
+};
+
+/** Quita espacios, puntos y guiones; el back aplica la misma limpieza y el mismo formato. */
+export function normalizarDocumento(numero: string): string {
+  return (numero ?? '').trim().replace(/[\s.\-]/g, '').toUpperCase();
+}
+
+export function mensajeFormatoDocumento(tipo: string): string {
+  return tipo === 'PASAPORTE'
+    ? 'El pasaporte solo lleva letras y números (5 a 20)'
+    : 'Escribe solo los dígitos del documento';
+}
+
+/** Valida el número contra el tipo elegido en el mismo formulario. */
+export function formatoDocumento(control: AbstractControl): ValidationErrors | null {
+  const tipo = control.parent?.get('tipoDocumento')?.value as string | undefined;
+  const valor = control.value as string;
+  const formato = tipo ? FORMATOS_DOCUMENTO[tipo] : undefined;
+  if (!formato || !valor) {
+    return null;
+  }
+  return formato.test(normalizarDocumento(valor)) ? null : { formato: true };
 }

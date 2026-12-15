@@ -21,8 +21,9 @@ import { APP_CONSTANTS } from '../../../../core/constants/app.constants';
           <form [formGroup]="contactForm" (ngSubmit)="onSubmit()" class="contact-form-fields">
             <div class="form-row">
               <mat-form-field appearance="outline" class="full-width">
-                <input matInput formControlName="name" placeholder="Nombre completo">
-                <mat-icon matSuffix>person</mat-icon>
+                <mat-label>Nombre completo</mat-label>
+                <input matInput formControlName="name" autocomplete="name">
+                <mat-icon matSuffix aria-hidden="true">person</mat-icon>
                 @if (contactForm.get('name')?.hasError('required') && contactForm.get('name')?.touched) {
                   <mat-error>El nombre es requerido</mat-error>
                 }
@@ -31,8 +32,9 @@ import { APP_CONSTANTS } from '../../../../core/constants/app.constants';
 
             <div class="form-row">
               <mat-form-field appearance="outline" class="full-width">
-                <input matInput type="email" formControlName="email" placeholder="Correo electrónico">
-                <mat-icon matSuffix>email</mat-icon>
+                <mat-label>Correo electrónico</mat-label>
+                <input matInput type="email" formControlName="email" autocomplete="email">
+                <mat-icon matSuffix aria-hidden="true">email</mat-icon>
                 @if (contactForm.get('email')?.hasError('required') && contactForm.get('email')?.touched) {
                   <mat-error>El email es requerido</mat-error>
                 }
@@ -44,14 +46,16 @@ import { APP_CONSTANTS } from '../../../../core/constants/app.constants';
 
             <div class="form-row">
               <mat-form-field appearance="outline" class="full-width">
-                <input matInput type="tel" formControlName="phone" placeholder="Teléfono">
-                <mat-icon matSuffix>phone</mat-icon>
+                <mat-label>Teléfono</mat-label>
+                <input matInput type="tel" formControlName="phone" autocomplete="tel">
+                <mat-icon matSuffix aria-hidden="true">phone</mat-icon>
               </mat-form-field>
             </div>
 
             <div class="form-row">
               <mat-form-field appearance="outline" class="full-width">
-                <mat-select formControlName="destination" placeholder="Destino de interés">
+                <mat-label>Destino de interés</mat-label>
+                <mat-select formControlName="destination">
                   <mat-option value="">Selecciona un destino</mat-option>
                   <mat-option value="europa">Europa</mat-option>
                   <mat-option value="asia">Asia</mat-option>
@@ -59,19 +63,21 @@ import { APP_CONSTANTS } from '../../../../core/constants/app.constants';
                   <mat-option value="africa">África</mat-option>
                   <mat-option value="oceania">Oceanía</mat-option>
                 </mat-select>
-                <mat-icon matSuffix>place</mat-icon>
+                <mat-icon matSuffix aria-hidden="true">place</mat-icon>
               </mat-form-field>
             </div>
 
             <div class="form-row">
               <mat-form-field appearance="outline" class="date-picker">
-                <input matInput [matDatepicker]="picker" formControlName="travelDate" placeholder="Fecha de viaje" readonly>
+                <mat-label>Fecha de viaje</mat-label>
+                <input matInput [matDatepicker]="picker" formControlName="travelDate" readonly>
                 <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
                 <mat-datepicker #picker></mat-datepicker>
               </mat-form-field>
 
               <mat-form-field appearance="outline" class="travelers">
-                <mat-select formControlName="travelers" placeholder="Número de viajeros">
+                <mat-label>Número de viajeros</mat-label>
+                <mat-select formControlName="travelers">
                   <mat-option value="1">1 persona</mat-option>
                   <mat-option value="2">2 personas</mat-option>
                   <mat-option value="3">3 personas</mat-option>
@@ -83,8 +89,9 @@ import { APP_CONSTANTS } from '../../../../core/constants/app.constants';
 
             <div class="form-row">
               <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Mensaje</mat-label>
                 <textarea matInput formControlName="message" rows="4" 
-                         placeholder="Mensaje - Cuéntanos sobre el viaje de tus sueños..."></textarea>
+                         placeholder="Cuéntanos sobre el viaje de tus sueños..."></textarea>
               </mat-form-field>
             </div>
 

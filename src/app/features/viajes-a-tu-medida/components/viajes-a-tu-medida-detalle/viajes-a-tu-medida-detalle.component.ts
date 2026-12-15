@@ -1,3 +1,4 @@
+import { formatearPesos } from '../../../../shared/precio';
 import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -92,8 +93,8 @@ export class ViajesATuMedidaDetalleComponent implements OnInit, OnDestroy {
   }
 
   formatearPrecio(valor: number): string {
-    if (!valor) return '$0';
-    return `$${valor.toLocaleString('es-CO')}`;
+    if (!valor) return formatearPesos(0);
+    return formatearPesos(valor);
   }
 
   formatearFecha(fechaStr: string): string {
