@@ -542,7 +542,7 @@ export class ViajesGrupalesFormComponent implements OnInit, OnDestroy {
         if (error.status === 400) {
           errorMessage = 'Archivo inválido. Solo se permiten imágenes JPG, PNG y WebP.';
         } else if (error.status === 413) {
-          errorMessage = 'El archivo es demasiado grande. Máximo 50MB.';
+          errorMessage = 'El archivo es demasiado grande. Máximo 20MB.';
         }
         
         this.snackBar.open(errorMessage, 'Cerrar', { duration: 5000 });
@@ -572,7 +572,7 @@ export class ViajesGrupalesFormComponent implements OnInit, OnDestroy {
         if (error.status === 400) {
           errorMessage = 'Archivo inválido. Solo se permiten videos MP4 y WebM.';
         } else if (error.status === 413) {
-          errorMessage = 'El archivo es demasiado grande. Máximo 50MB.';
+          errorMessage = 'El archivo es demasiado grande. Máximo 20MB.';
         }
         
         this.snackBar.open(errorMessage, 'Cerrar', { duration: 5000 });
