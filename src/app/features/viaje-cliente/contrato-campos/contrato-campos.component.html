@@ -1,0 +1,70 @@
+<fieldset [formGroup]="grupo()">
+  <legend>Datos del contrato</legend>
+  <label>
+    <span>Nombre del plan</span>
+    <input formControlName="nombrePlan" [class.invalido]="falla('nombrePlan')">
+    @if (falla('nombrePlan')) { <small>Este campo es obligatorio</small> }
+  </label>
+  <label>
+    <span>Tarifa</span>
+    <input formControlName="tarifa" [class.invalido]="falla('tarifa')">
+    @if (falla('tarifa')) { <small>Este campo es obligatorio</small> }
+  </label>
+  <label>
+    <span>Moneda</span>
+    <select formControlName="moneda">
+      <option value="COP">Pesos colombianos (COP)</option>
+      <option value="USD">Dólares (USD)</option>
+    </select>
+  </label>
+  <label>
+    <span>Valor total</span>
+    <input type="number" min="0" step="0.01" formControlName="valorTotal" [class.invalido]="falla('valorTotal')">
+    @if (falla('valorTotal')) { <small>Escribe un valor de cero o mayor</small> }
+  </label>
+  <label class="ancho">
+    <span>Incluye</span>
+    <textarea formControlName="incluye" rows="4" [class.invalido]="falla('incluye')"></textarea>
+    @if (falla('incluye')) { <small>Describe qué incluye el plan</small> }
+  </label>
+  <label class="ancho">
+    <span>No incluye / notas</span>
+    <textarea formControlName="noIncluye" rows="3"></textarea>
+  </label>
+
+  <div class="ancho" formArrayName="habitaciones">
+    <p class="titulo">Habitaciones por acomodación</p>
+    <div class="habitaciones">
+      @for (nombre of habitaciones; track nombre; let i = $index) {
+        <label><span>{{ nombre }}</span><input type="number" min="0" max="100" [formControlName]="i"></label>
+      }
+    </div>
+  </div>
+
+  <div class="ancho" formArrayName="cuotas">
+    <p class="titulo">Cuotas</p>
+    @for (cuota of grupo().controls.cuotas.controls; track cuota; let i = $index) {
+      <div class="cuota" [formGroupName]="i">
+        <label><span>Cantidad</span><input type="number" min="1" max="120" formControlName="cantidad"></label>
+        <label>
+          <span>Tipo</span>
+          <select formControlName="tipo">
+            <option value="INICIAL">Cuota inicial</option>
+            <option value="FINANCIACION">Cuota de financiación</option>
+          </select>
+        </label>
+        <label>
+          <span>Valor de cada una</span>
+          <input type="number" min="0" step="0.01" formControlName="valor"
+                 [class.invalido]="cuota.controls.valor.touched && cuota.controls.valor.invalid">
+        </label>
+        @if (grupo().controls.cuotas.length > 1) {
+          <button type="button" class="enlace" (click)="quitarCuota(i)">Quitar</button>
+        }
+      </div>
+    }
+    @if (grupo().controls.cuotas.length < 10) {
+      <button type="button" class="enlace" (click)="agregarCuota()">Agregar cuota</button>
+    }
+  </div>
+</fieldset>

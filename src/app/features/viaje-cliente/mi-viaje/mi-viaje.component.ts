@@ -18,12 +18,13 @@ import {
   normalizarDocumento
 } from '../viaje-cliente.models';
 import { mensajeError, ViajeClienteService } from '../viaje-cliente.service';
+import { MisDatosComponent } from '../datos/mis-datos.component';
 
 @Component({
   selector: 'app-mi-viaje',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, MatSnackBarModule, NgTemplateOutlet],
+  imports: [ReactiveFormsModule, RouterLink, MatSnackBarModule, NgTemplateOutlet, MisDatosComponent],
   templateUrl: './mi-viaje.component.html',
   styleUrl: './mi-viaje.component.scss'
 })

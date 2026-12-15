@@ -53,6 +53,7 @@
         <h1>Viajeros</h1>
         <input [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" placeholder="Número de documento">
       </header>
+      <app-solicitudes-cambio (resuelta)="recargarViajeros(); abierto.set(null)" />
       @for (viajero of viajerosFiltrados(); track viajero.idViajero) {
         <article class="tarjeta">
           <button type="button" class="fila" (click)="abierto.set(abierto() === viajero.idViajero ? null : viajero.idViajero)">
@@ -67,6 +68,7 @@
               @for (viaje of viajesDe(viajero.idViajero); track viaje.id) {
                 <p>{{ viaje.destino }} · {{ fechaLarga(viaje.fechaSalida) }} al {{ fechaLarga(viaje.fechaRegreso) }} · {{ viaje.estado }} · Contrato {{ viaje.firmado ? 'firmado' : 'pendiente' }} · Voucher {{ viaje.voucherVisible ? 'visible' : 'oculto' }}</p>
               }
+              <app-ficha-agencia [idViajero]="viajero.idViajero" (cambiado)="recargarViajeros()" />
             </div>
           }
         </article>
@@ -200,20 +202,7 @@
             <option [ngValue]="false">No</option>
           </select>
         </label>
-        <label>
-          <span>Acomodación</span>
-          <select formControlName="acomodacion" [class.invalido]="mensaje('acomodacion')">
-            <option value="">Elige</option>
-            @for (item of acomodaciones; track item.value) {
-              <option [value]="item.value">{{ item.label }}</option>
-            }
-          </select>
-        </label>
-        <label>
-          <span>Valor total</span>
-          <input type="number" min="0" formControlName="valorTotal" [class.invalido]="mensaje('valorTotal')">
-          @if (mensaje('valorTotal'); as texto) { <small>{{ texto }}</small> }
-        </label>
+        <app-contrato-campos [grupo]="contrato" />
         <button class="principal" type="submit" [disabled]="guardando()">Guardar viaje</button>
       </form>
     }
@@ -248,17 +237,30 @@
 </section>
 
 <ng-template #filaViaje let-viaje>
-  <article class="tarjeta fila-viaje">
+  <article class="tarjeta fila-viaje" [id]="'viaje-' + viaje.id" [class.destacado]="destacado() === viaje.id">
     <div>
       <strong>{{ viaje.destino }}</strong>
       <span>{{ viaje.titular }} · {{ viaje.numeroDocumento }} · {{ viaje.estado }}</span>
-      <small>{{ fechaLarga(viaje.fechaSalida) }} al {{ fechaLarga(viaje.fechaRegreso) }} · {{ pesos(viaje.valorTotal) }}</small>
+      <small>{{ fechaLarga(viaje.fechaSalida) }} al {{ fechaLarga(viaje.fechaRegreso) }} · {{ pesos(viaje.valorTotal, viaje.moneda) }} · Contrato {{ viaje.firmado ? 'firmado' : viaje.contratoCargado ? 'sin firmar' : 'sin datos' }}</small>
     </div>
     <label class="archivo">Cotización<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" (change)="subir(viaje, 'cotizacion', $event)"></label>
     <label class="archivo">Estado de cuenta<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" (change)="subir(viaje, 'estado-cuenta', $event)"></label>
     <button type="button" class="archivo" (click)="abrirNovedad(viaje)">Novedad</button>
+    @if (!viaje.firmado) {
+      <button type="button" class="archivo" (click)="abrirContrato(viaje)">Datos del contrato</button>
+    }
+    @if (viaje.contratoCargado || viaje.firmado) {
+      <button type="button" class="archivo" (click)="verContrato(viaje)">Ver contrato</button>
+    }
     <a [routerLink]="['/mi-viaje', viaje.id, 'voucher']">Voucher</a>
   </article>
+  @if (contratoAbierto() === viaje.id) {
+    <form class="alta" (submit)="$event.preventDefault(); guardarContrato(viaje)">
+      <app-contrato-campos [grupo]="edicionContrato" />
+      <button class="principal" type="submit" [disabled]="guardandoContrato()">Guardar contrato</button>
+      <button class="principal" type="button" (click)="contratoAbierto.set(null)">Cancelar</button>
+    </form>
+  }
   @if (novedadAbierta() === viaje.id) {
     <form class="novedad" [formGroup]="novedad" (ngSubmit)="guardarNovedad(viaje)">
       <p>Contratado: {{ fechaLarga(viaje.fechaSalidaContratada) }} al {{ fechaLarga(viaje.fechaRegresoContratada) }}. Lo vigente cambia con esta novedad.</p>

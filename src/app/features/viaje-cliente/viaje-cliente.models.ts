@@ -44,6 +44,7 @@ export interface ViajeResumen {
   firmado: boolean;
   fechaSalidaContratada: string;
   fechaRegresoContratada: string;
+  moneda: string;
 }
 
 export interface PersonaVista {
@@ -116,6 +117,25 @@ export interface ViajeDetalle {
   voucherVisible: boolean;
   firmado: boolean;
   firmadoEn: string | null;
+  contrato: DatosContrato;
+}
+
+export interface Cuota {
+  cantidad: number;
+  tipo: string;
+  valor: number;
+}
+
+export interface DatosContrato {
+  nombrePlan: string | null;
+  tarifa: string | null;
+  moneda: string | null;
+  incluye: string | null;
+  noIncluye: string | null;
+  /** Sencillas, dobles, triples, cuádruples, quíntuples y séxtuples. */
+  habitaciones: number[];
+  cuotas: Cuota[];
+  valorTotal: number;
 }
 
 export interface VoucherViaje {
@@ -143,9 +163,69 @@ export interface CrearViaje {
   asistenciaMedica: boolean;
   vueloIda: boolean;
   vueloRegreso: boolean;
-  acomodacion: string;
-  valorTotal: number;
+  contrato: DatosContrato;
 }
+
+export interface DatosPersona {
+  nombres: string;
+  apellidos: string;
+  tipoDocumento: string;
+  numeroDocumento: string;
+  pasaporte: string;
+  fechaNacimiento: string;
+  celular: string;
+  correo: string;
+}
+
+export interface PersonaFicha {
+  idAcompanante: number | null;
+  datos: DatosPersona;
+}
+
+export interface CampoCambiado {
+  campo: string;
+  anterior: string | null;
+  nuevo: string | null;
+}
+
+export interface CambioViajero extends CampoCambiado {
+  fecha: string;
+  autor: string;
+  persona: string;
+}
+
+export interface SolicitudCambio {
+  id: number;
+  idViajero: number;
+  titular: string;
+  persona: string;
+  fecha: string;
+  estado: 'PENDIENTE' | 'APLICADA' | 'RECHAZADA';
+  comentario: string | null;
+  respuesta: string | null;
+  cambios: CampoCambiado[];
+}
+
+export interface Ficha {
+  idViajero: number;
+  titular: PersonaFicha;
+  viajes: { idViaje: number; destino: string; fechaSalida: string; acompanantes: PersonaFicha[] }[];
+  cambios: CambioViajero[];
+  solicitudes: SolicitudCambio[];
+}
+
+export const ETIQUETAS_CAMPO: Record<string, string> = {
+  nombres: 'Nombres',
+  apellidos: 'Apellidos',
+  tipoDocumento: 'Tipo de documento',
+  numeroDocumento: 'Número de documento',
+  pasaporte: 'Pasaporte',
+  fechaNacimiento: 'Fecha de nacimiento',
+  celular: 'Celular',
+  correo: 'Correo'
+};
+
+export const HABITACIONES = ['Sencillas', 'Dobles', 'Triples', 'Cuádruples', 'Quíntuples', 'Séxtuples'];
 
 export const TIPOS_DOCUMENTO = [
   { value: 'CC', label: 'Cédula de ciudadanía' },
@@ -163,12 +243,6 @@ export const TIPOS_ALIMENTACION = [
   { value: 'DESAYUNO_CENA', label: 'Desayuno y cena' },
   { value: 'PENSION_SIN_BEBIDAS', label: 'Desayuno, almuerzo y cena sin bebidas' },
   { value: 'ALL_INCLUSIVE', label: 'Todo incluido' }
-];
-
-export const ACOMODACIONES = [
-  { value: 'SENCILLA', label: 'Sencilla' },
-  { value: 'DOBLE', label: 'Doble' },
-  { value: 'MULTIPLE', label: 'Múltiple' }
 ];
 
 export function fotosRequeridas(tipo: string): number {
@@ -197,11 +271,13 @@ export function describirCiclo(salida: string, regreso: string): string | null {
   return `${textoDias} y ${textoNoches}`;
 }
 
-export function pesos(valor: number): string {
+export function pesos(valor: number, moneda: string | null = 'COP'): string {
+  const divisa = moneda || 'COP';
   return new Intl.NumberFormat('es-CO', {
     style: 'currency',
-    currency: 'COP',
-    maximumFractionDigits: 0
+    currency: divisa,
+    minimumFractionDigits: divisa === 'COP' ? 0 : 2,
+    maximumFractionDigits: divisa === 'COP' ? 0 : 2
   }).format(valor);
 }
 

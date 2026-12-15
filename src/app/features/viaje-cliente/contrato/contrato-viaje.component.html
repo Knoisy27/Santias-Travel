@@ -14,15 +14,24 @@
     </header>
 
     <article class="texto">
-      <h2>Texto del contrato pendiente</h2>
-      <p>El clausulado se muestra aquí cuando la agencia entregue el ejemplo. La firma queda guardada con la fecha de Colombia.</p>
+      <h2>{{ dato.firmado ? 'Contrato firmado' : 'Lee el contrato antes de firmar' }}</h2>
+      @if (pdfUrl()) {
+        <a class="abrir" [href]="pdfUrl()" target="_blank" rel="noopener">Abrir contrato (PDF)</a>
+        <iframe class="vista" [src]="pdfVista()" title="Contrato del viaje"></iframe>
+      } @else if (errorPdf()) {
+        <p>{{ errorPdf() }}</p>
+      } @else {
+        <p>Preparando el contrato...</p>
+      }
+      @if (!dato.firmado) {
+        <p>En el contrato figuran como pasajeros el titular y los acompañantes registrados. Agrega a todos antes de firmar.</p>
+      }
     </article>
 
     @if (dato.firmado && dato.firmadoEn) {
       <article class="firmado">
         <h2>Firma del titular</h2>
         <p>Firmado el {{ hora(dato.firmadoEn) }} (hora Colombia)</p>
-        <button type="button" (click)="verPdf()">Ver contrato firmado</button>
       </article>
     } @else {
       <article class="pad">
@@ -42,7 +51,7 @@
         }
         <div class="acciones">
           <button type="button" class="secundario" (click)="limpiar()">Limpiar</button>
-          <button type="button" class="principal" [disabled]="enviando()" (click)="firmar()">Firmar contrato</button>
+          <button type="button" class="principal" [disabled]="enviando() || !pdfUrl()" (click)="firmar()">Firmar contrato</button>
         </div>
       </article>
     }

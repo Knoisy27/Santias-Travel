@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Title } from '@angular/platform-browser';
+import { DomSanitizer, SafeResourceUrl, Title } from '@angular/platform-browser';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { fechaLarga, ViajeDetalle } from '../viaje-cliente.models';
 import { mensajeError, ViajeClienteService } from '../viaje-cliente.service';
@@ -25,6 +26,10 @@ export class ContratoViajeComponent {
   readonly enviando = signal(false);
   readonly errorFirma = signal('');
   readonly fechaLarga = fechaLarga;
+  readonly pdfUrl = signal('');
+  readonly pdfVista = signal<SafeResourceUrl | null>(null);
+  readonly errorPdf = signal('');
+  private readonly sanitizer = inject(DomSanitizer);
   private trazado = false;
   private dibujando = false;
 
@@ -32,9 +37,13 @@ export class ContratoViajeComponent {
     inject(Title).setTitle('Contrato | Santias Travel');
     const id = Number(this.route.snapshot.paramMap.get('id'));
     this.viajeService.detalle(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (dato) => this.viaje.set(dato),
+      next: (dato) => {
+        this.viaje.set(dato);
+        this.cargarPdf(dato.id);
+      },
       error: (error) => this.snack.open(mensajeError(error), 'Cerrar', { duration: 5000 })
     });
+    this.destroyRef.onDestroy(() => this.liberarPdf());
   }
 
   prepararLienzo(): void {
@@ -119,6 +128,7 @@ export class ContratoViajeComponent {
         next: (actualizado) => {
           this.enviando.set(false);
           this.viaje.set(actualizado);
+          this.cargarPdf(actualizado.id);
         },
         error: (error) => {
           this.enviando.set(false);
@@ -128,15 +138,32 @@ export class ContratoViajeComponent {
     }, 'image/png');
   }
 
-  verPdf(): void {
-    const viaje = this.viaje();
-    if (!viaje) {
-      return;
-    }
-    this.viajeService.archivo(viaje.id, 'contrato').subscribe({
-      next: (blob) => window.open(URL.createObjectURL(blob), '_blank'),
-      error: () => this.errorFirma.set('No se pudo abrir el contrato')
+  private cargarPdf(id: number): void {
+    this.errorPdf.set('');
+    this.viajeService.archivo(id, 'contrato').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (blob) => {
+        this.liberarPdf();
+        const url = URL.createObjectURL(blob);
+        this.pdfUrl.set(url);
+        this.pdfVista.set(this.sanitizer.bypassSecurityTrustResourceUrl(url));
+      },
+      // La respuesta de error también llega como Blob: hay que leerla para mostrar el motivo.
+      error: async (error: HttpErrorResponse) => {
+        let cuerpo: unknown = null;
+        try {
+          cuerpo = JSON.parse(await (error.error as Blob).text());
+        } catch {
+          cuerpo = null;
+        }
+        this.errorPdf.set(mensajeError(new HttpErrorResponse({ error: cuerpo, status: error.status })));
+      }
     });
+  }
+
+  private liberarPdf(): void {
+    if (this.pdfUrl()) {
+      URL.revokeObjectURL(this.pdfUrl());
+    }
   }
 
   hora(iso: string): string {

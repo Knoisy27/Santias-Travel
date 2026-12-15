@@ -2,13 +2,12 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { AuthService } from '../../../core/services/auth.service';
 import {
-  ACOMODACIONES,
   describirCiclo,
   fechaLarga,
   pesos,
@@ -17,6 +16,10 @@ import {
   ViajeroOpcion
 } from '../viaje-cliente.models';
 import { mensajeError, ViajeClienteService } from '../viaje-cliente.service';
+import { ContratoCamposComponent } from '../contrato-campos/contrato-campos.component';
+import { grupoContrato, leerContrato, reiniciarContrato, sinHabitaciones } from '../contrato-campos/contrato-form';
+import { FichaAgenciaComponent } from '../datos/ficha-agencia.component';
+import { SolicitudesComponent } from '../datos/solicitudes.component';
 
 type Seccion = 'inicio' | 'viajeros' | 'viajes' | 'vouchers';
 
@@ -24,7 +27,15 @@ type Seccion = 'inicio' | 'viajeros' | 'viajes' | 'vouchers';
   selector: 'app-viaje-asignado-admin',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, MatSnackBarModule, NgTemplateOutlet],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    MatSnackBarModule,
+    NgTemplateOutlet,
+    ContratoCamposComponent,
+    FichaAgenciaComponent,
+    SolicitudesComponent
+  ],
   templateUrl: './viaje-asignado-admin.component.html',
   styleUrl: './viaje-asignado-admin.component.scss'
 })
@@ -34,9 +45,16 @@ export class ViajeAsignadoAdminComponent {
   private readonly auth = inject(AuthService);
   private readonly snack = inject(MatSnackBar);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  /** Viaje al que apunta el enlace del correo de firma (?viaje=). */
+  private viajePedido = Number(this.route.snapshot.queryParamMap.get('viaje')) || null;
 
   readonly alimentacion = TIPOS_ALIMENTACION;
-  readonly acomodaciones = ACOMODACIONES;
+  readonly contrato = grupoContrato(this.fb);
+  readonly edicionContrato = grupoContrato(this.fb);
+  readonly contratoAbierto = signal<number | null>(null);
+  readonly guardandoContrato = signal(false);
+  readonly destacado = signal<number | null>(null);
   readonly viajeros = signal<ViajeroOpcion[]>([]);
   readonly viajes = signal<ViajeResumen[]>([]);
   readonly guardando = signal(false);
@@ -73,9 +91,7 @@ export class ViajeAsignadoAdminComponent {
     tour: [''],
     asistenciaMedica: [null as boolean | null, Validators.required],
     vueloIda: [null as boolean | null, Validators.required],
-    vueloRegreso: [null as boolean | null, Validators.required],
-    acomodacion: ['', Validators.required],
-    valorTotal: [null as number | null, [Validators.required, Validators.min(0)]]
+    vueloRegreso: [null as boolean | null, Validators.required]
   });
 
   readonly novedad = this.fb.nonNullable.group({
@@ -87,11 +103,7 @@ export class ViajeAsignadoAdminComponent {
 
   constructor() {
     inject(Title).setTitle('Escritorio | Santias Travel');
-    this.viajeService.viajeros().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (lista) => this.viajeros.set(lista),
-      error: (error: HttpErrorResponse) => this.snack.open(mensajeError(error), 'Cerrar', { duration: 5000 })
-    });
-    this.recargar();
+    this.recargarViajeros();
   }
 
   ciclo(): string | null {
@@ -102,7 +114,7 @@ export class ViajeAsignadoAdminComponent {
     return this.form.controls.tipoAlimentacion.value === 'ALL_INCLUSIVE';
   }
 
-  mensaje(campo: 'idViajero' | 'destino' | 'alcance' | 'fechaSalida' | 'fechaRegreso' | 'ciudadSalida' | 'ciudadDestino' | 'hospedaje' | 'traslado' | 'tipoAlimentacion' | 'detalleAlimentacion' | 'asistenciaMedica' | 'vueloIda' | 'vueloRegreso' | 'acomodacion' | 'valorTotal'): string {
+  mensaje(campo: 'idViajero' | 'destino' | 'alcance' | 'fechaSalida' | 'fechaRegreso' | 'ciudadSalida' | 'ciudadDestino' | 'hospedaje' | 'traslado' | 'tipoAlimentacion' | 'detalleAlimentacion' | 'asistenciaMedica' | 'vueloIda' | 'vueloRegreso'): string {
     this.revision();
     const control = this.form.controls[campo];
     if (campo === 'detalleAlimentacion') {
@@ -122,9 +134,6 @@ export class ViajeAsignadoAdminComponent {
     }
     if (campo === 'alcance') {
       return 'Indica si el viaje es nacional o internacional';
-    }
-    if (campo === 'valorTotal') {
-      return 'Escribe un valor de cero o mayor';
     }
     return 'Este campo es obligatorio';
   }
@@ -239,10 +248,15 @@ export class ViajeAsignadoAdminComponent {
   crear(): void {
     Object.values(this.form.controls).forEach((control) => control.markAsTouched());
     this.revision.update((valor) => valor + 1);
-    if (this.form.invalid || this.guardando() || !this.ciclo()) {
+    this.contrato.markAllAsTouched();
+    if (this.form.invalid || this.contrato.invalid || this.guardando() || !this.ciclo()) {
       return;
     }
     if (this.todoIncluido() && !this.form.controls.detalleAlimentacion.value?.trim()) {
+      return;
+    }
+    if (sinHabitaciones(this.contrato)) {
+      this.snack.open('Indica al menos una habitación', 'Cerrar', { duration: 5000 });
       return;
     }
     const valor = this.form.getRawValue();
@@ -263,12 +277,12 @@ export class ViajeAsignadoAdminComponent {
       asistenciaMedica: valor.asistenciaMedica!,
       vueloIda: valor.vueloIda!,
       vueloRegreso: valor.vueloRegreso!,
-      acomodacion: valor.acomodacion!,
-      valorTotal: Number(valor.valorTotal)
+      contrato: leerContrato(this.contrato)
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.guardando.set(false);
         this.form.reset();
+        reiniciarContrato(this.fb, this.contrato);
         this.snack.open('Viaje asignado', 'Cerrar', { duration: 3000 });
         this.recargar();
       },
@@ -277,6 +291,69 @@ export class ViajeAsignadoAdminComponent {
         this.snack.open(mensajeError(error), 'Cerrar', { duration: 6000 });
       }
     });
+  }
+
+  abrirContrato(viaje: ViajeResumen): void {
+    this.viajeService.detalle(viaje.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (detalle) => {
+        reiniciarContrato(this.fb, this.edicionContrato, detalle.contrato);
+        this.contratoAbierto.set(viaje.id);
+      },
+      error: (error: HttpErrorResponse) => this.snack.open(mensajeError(error), 'Cerrar', { duration: 5000 })
+    });
+  }
+
+  guardarContrato(viaje: ViajeResumen): void {
+    this.edicionContrato.markAllAsTouched();
+    if (this.edicionContrato.invalid || this.guardandoContrato()) {
+      return;
+    }
+    if (sinHabitaciones(this.edicionContrato)) {
+      this.snack.open('Indica al menos una habitación', 'Cerrar', { duration: 5000 });
+      return;
+    }
+    this.guardandoContrato.set(true);
+    this.viajeService.actualizarContrato(viaje.id, leerContrato(this.edicionContrato))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.guardandoContrato.set(false);
+          this.contratoAbierto.set(null);
+          this.snack.open('Contrato actualizado', 'Cerrar', { duration: 3000 });
+          this.recargar();
+        },
+        error: (error: HttpErrorResponse) => {
+          this.guardandoContrato.set(false);
+          this.snack.open(mensajeError(error), 'Cerrar', { duration: 6000 });
+        }
+      });
+  }
+
+  verContrato(viaje: ViajeResumen): void {
+    this.viajeService.archivo(viaje.id, 'contrato').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (blob) => window.open(URL.createObjectURL(blob), '_blank'),
+      error: () => this.snack.open('No se pudo abrir el contrato', 'Cerrar', { duration: 5000 })
+    });
+  }
+
+  recargarViajeros(): void {
+    this.viajeService.viajeros().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (lista) => this.viajeros.set(lista),
+      error: (error: HttpErrorResponse) => this.snack.open(mensajeError(error), 'Cerrar', { duration: 5000 })
+    });
+    this.recargar();
+  }
+
+  private mostrarPedido(lista: ViajeResumen[]): void {
+    const viaje = lista.find((item) => item.id === this.viajePedido);
+    this.viajePedido = null;
+    if (!viaje) {
+      return;
+    }
+    this.seccion.set('viajes');
+    this.vistaViajes.set(!viaje.cerrado && viaje.estado === 'PROGRAMADO' ? 'proximos' : 'resto');
+    this.destacado.set(viaje.id);
+    setTimeout(() => document.getElementById(`viaje-${viaje.id}`)?.scrollIntoView({ block: 'center' }), 100);
   }
 
   cambiarVisibilidad(viaje: ViajeResumen): void {
@@ -343,7 +420,12 @@ export class ViajeAsignadoAdminComponent {
 
   private recargar(): void {
     this.viajeService.listar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (lista) => this.viajes.set(lista),
+      next: (lista) => {
+        this.viajes.set(lista);
+        if (this.viajePedido) {
+          this.mostrarPedido(lista);
+        }
+      },
       error: (error: HttpErrorResponse) => this.snack.open(mensajeError(error), 'Cerrar', { duration: 5000 })
     });
   }
