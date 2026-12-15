@@ -101,6 +101,7 @@ export class HeaderComponent implements OnInit {
     }
     // Si no estamos en home, el routerLink navegará y luego haremos scroll
     else {
+      this.closeMenu();
       this.router.navigate(['/']).then(() => {
         setTimeout(() => {
           window.scrollTo({ top: 0, behavior: 'smooth' });
