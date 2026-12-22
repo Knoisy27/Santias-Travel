@@ -1,0 +1,54 @@
+@if (ficha(); as datos) {
+  <article class="tarjeta">
+    <h2>Mis datos</h2>
+    <p class="nota">Si algo está mal, pide el cambio y la agencia lo revisa antes de aplicarlo.</p>
+    <ng-container *ngTemplateOutlet="fila; context: { $implicit: datos.titular }"></ng-container>
+    @for (viaje of datos.viajes; track viaje.idViaje) {
+      @if (viaje.acompanantes.length > 0) {
+        <h3>Acompañantes · {{ viaje.destino }}</h3>
+        @for (persona of viaje.acompanantes; track persona.idAcompanante) {
+          <ng-container *ngTemplateOutlet="fila; context: { $implicit: persona }"></ng-container>
+        }
+      }
+    }
+  </article>
+
+  @if (datos.solicitudes.length > 0) {
+    <article class="tarjeta">
+      <h2>Mis solicitudes de cambio</h2>
+      @for (solicitud of datos.solicitudes; track solicitud.id) {
+        <div class="fila">
+          <p>
+            <strong>{{ solicitud.persona }} · {{ estados[solicitud.estado] }}</strong>
+            <span>{{ solicitud.fecha }}</span>
+            @for (cambio of solicitud.cambios; track cambio.campo) {
+              <span>{{ etiquetas[cambio.campo] || cambio.campo }}: @if (solicitud.estado === 'PENDIENTE') { {{ cambio.anterior || 'vacío' }} → } {{ cambio.nuevo || 'vacío' }}</span>
+            }
+            @if (solicitud.respuesta) { <span>Respuesta de la agencia: {{ solicitud.respuesta }}</span> }
+          </p>
+        </div>
+      }
+    </article>
+  }
+}
+
+<ng-template #fila let-persona>
+  <div class="fila">
+    <p>
+      <strong>{{ persona.datos.nombres }} {{ persona.datos.apellidos }}</strong>
+      <span>{{ persona.datos.tipoDocumento }} {{ persona.datos.numeroDocumento }} · {{ persona.datos.celular }} · {{ persona.datos.correo }}</span>
+    </p>
+    @if (pidiendo() !== clave(persona)) {
+      <button type="button" class="secundario" (click)="pidiendo.set(clave(persona))">Solicitar cambio</button>
+    }
+  </div>
+  @if (pidiendo() === clave(persona)) {
+    <app-persona-form
+      [inicial]="persona.datos"
+      textoBoton="Enviar solicitud"
+      [conComentario]="true"
+      [ocupado]="ocupado()"
+      (enviar)="solicitar(persona, $event)"
+      (cancelar)="pidiendo.set(null)" />
+  }
+</ng-template>

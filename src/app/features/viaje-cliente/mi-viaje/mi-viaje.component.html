@@ -34,7 +34,7 @@
       </div>
       <div class="valor">
         <span>Valor total</span>
-        <strong>{{ pesos(viaje.valorTotal) }}</strong>
+        <strong>{{ pesos(viaje.valorTotal, viaje.contrato.moneda) }}</strong>
       </div>
     </article>
 
@@ -186,6 +186,10 @@
         </section>
       }
     }
+  }
+
+  @if (!cargando() && panel() === 'viaje') {
+    <app-mis-datos />
   }
 
   @if (!cargando() && anteriores().length > 0) {

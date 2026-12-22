@@ -1,0 +1,103 @@
+:host {
+  display: block;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+fieldset {
+  border: 0;
+  border-top: 1px solid #e3e2e8;
+  margin: 0;
+  min-width: 0;
+  padding: 12px 0 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+legend {
+  padding: 0;
+  font-family: Mulish, sans-serif;
+  font-weight: 700;
+}
+
+.ancho {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.titulo {
+  margin: 0 0 8px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 0;
+}
+
+input,
+select,
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #c6c6cc;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font: inherit;
+  background: #fff;
+}
+
+.invalido {
+  border-color: #ba1a1a;
+}
+
+small {
+  color: #ba1a1a;
+  font-size: 13px;
+}
+
+.habitaciones {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cuota {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+  margin-bottom: 8px;
+}
+
+.enlace {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: #3b5998;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+@media (max-width: 700px) {
+  fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .habitaciones {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .cuota {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

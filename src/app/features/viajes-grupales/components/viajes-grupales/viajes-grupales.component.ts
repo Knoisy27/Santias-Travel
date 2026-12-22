@@ -1,3 +1,4 @@
+import { formatearPesos } from '../../../../shared/precio';
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, NgZone, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TripsService, ViajeGrupal, isViajeAgotado } from '../../../../core/services/trips.service';
@@ -92,8 +93,8 @@ export class ViajesGrupalesComponent implements OnInit, OnDestroy {
   }
 
   formatearPrecio(valor: number): string {
-    if (!valor) return '$0';
-    return `$${valor.toLocaleString('es-CO')}`;
+    if (!valor) return formatearPesos(0);
+    return formatearPesos(valor);
   }
 
   isAgotado(viaje: ViajeGrupal): boolean {

@@ -16,7 +16,9 @@
     <form class="newsletter-form" (ngSubmit)="subscribe()">
       <div class="input-group">
         <input 
-          type="email" 
+          type="email"
+          autocomplete="email"
+          aria-label="Correo electrónico para el boletín"
           [(ngModel)]="email"
           name="email"
           placeholder="Ingresa tu email"

@@ -140,3 +140,22 @@ small {
     flex-direction: column;
   }
 }
+
+.texto {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.abrir {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  background: #3b5998;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}

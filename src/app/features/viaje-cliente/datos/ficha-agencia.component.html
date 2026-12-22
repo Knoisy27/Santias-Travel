@@ -1,0 +1,43 @@
+@if (ficha(); as datos) {
+  <h3>Datos del titular</h3>
+  <ng-container *ngTemplateOutlet="fila; context: { $implicit: datos.titular }"></ng-container>
+
+  @for (viaje of datos.viajes; track viaje.idViaje) {
+    @if (viaje.acompanantes.length > 0) {
+      <h3>Acompañantes · {{ viaje.destino }} ({{ fechaLarga(viaje.fechaSalida) }})</h3>
+      @for (persona of viaje.acompanantes; track persona.idAcompanante) {
+        <ng-container *ngTemplateOutlet="fila; context: { $implicit: persona }"></ng-container>
+      }
+    }
+  }
+
+  <h3>Historial de cambios</h3>
+  @if (datos.cambios.length === 0) {
+    <p class="nota">Todavía no se ha cambiado ningún dato.</p>
+  } @else {
+    <ul class="cambios">
+      @for (cambio of datos.cambios; track $index) {
+        <li>{{ cambio.fecha }} · {{ cambio.autor }} · {{ cambio.persona }} · <strong>{{ etiquetas[cambio.campo] || cambio.campo }}</strong>: {{ cambio.anterior || 'vacío' }} → {{ cambio.nuevo || 'vacío' }}</li>
+      }
+    </ul>
+  }
+}
+
+<ng-template #fila let-persona>
+  <div class="fila">
+    <p>
+      <strong>{{ persona.datos.nombres }} {{ persona.datos.apellidos }}</strong>
+      <span>{{ persona.datos.tipoDocumento }} {{ persona.datos.numeroDocumento }} · {{ persona.datos.celular }} · {{ persona.datos.correo }}</span>
+    </p>
+    @if (editando() !== clave(persona)) {
+      <button type="button" class="secundario" (click)="editando.set(clave(persona))">Editar</button>
+    }
+  </div>
+  @if (editando() === clave(persona)) {
+    <app-persona-form
+      [inicial]="persona.datos"
+      [ocupado]="ocupado()"
+      (enviar)="guardar(persona, $event.datos)"
+      (cancelar)="editando.set(null)" />
+  }
+</ng-template>

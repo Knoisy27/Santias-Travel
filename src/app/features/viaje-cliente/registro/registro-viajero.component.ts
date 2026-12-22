@@ -4,7 +4,7 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { fotosRequeridas, RegistroViajero, TIPOS_TITULAR } from '../viaje-cliente.models';
+import { formatoDocumento, fotosRequeridas, mensajeFormatoDocumento, normalizarDocumento, RegistroViajero, TIPOS_TITULAR } from '../viaje-cliente.models';
 import { mensajeError, ViajeClienteService } from '../viaje-cliente.service';
 import { aplicarDigito, borrarDigito, pegarDigitos, pintarDigitos } from '../../../shared/codigo-casillas';
 
@@ -48,7 +48,7 @@ export class RegistroViajeroComponent {
     nombres: ['', [Validators.required, Validators.maxLength(100)]],
     apellidos: ['', [Validators.required, Validators.maxLength(100)]],
     tipoDocumento: ['', Validators.required],
-    numeroDocumento: ['', [Validators.required, Validators.maxLength(30)]],
+    numeroDocumento: ['', [Validators.required, Validators.maxLength(30), formatoDocumento]],
     fechaNacimiento: ['', [Validators.required, mayorDeEdad]],
     celular: ['', [Validators.required, Validators.maxLength(20), Validators.pattern(/^[0-9+\s()-]{7,20}$/)]],
     correo: ['', [Validators.required, Validators.email, Validators.maxLength(100)]],
@@ -59,6 +59,9 @@ export class RegistroViajeroComponent {
   constructor() {
     inject(Title).setTitle('Registro de viajero | Santias Travel');
     this.destroyRef.onDestroy(() => window.clearInterval(this.temporizador));
+    this.form.controls.tipoDocumento.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.form.controls.numeroDocumento.updateValueAndValidity());
   }
 
   mensaje(campo: 'nombres' | 'apellidos' | 'tipoDocumento' | 'numeroDocumento' | 'fechaNacimiento' | 'celular' | 'correo' | 'aceptoTerminos' | 'codigo'): string {
@@ -84,6 +87,9 @@ export class RegistroViajeroComponent {
     }
     if (campo === 'tipoDocumento') {
       return 'Elige el tipo de documento';
+    }
+    if (campo === 'numeroDocumento' && control.hasError('formato')) {
+      return mensajeFormatoDocumento(this.form.controls.tipoDocumento.value);
     }
     if (campo === 'numeroDocumento') {
       return 'Escribe el número del documento';
@@ -246,7 +252,7 @@ export class RegistroViajeroComponent {
       nombres: valor.nombres.trim(),
       apellidos: valor.apellidos.trim(),
       tipoDocumento: valor.tipoDocumento,
-      numeroDocumento: valor.numeroDocumento.trim(),
+      numeroDocumento: normalizarDocumento(valor.numeroDocumento),
       fechaNacimiento: valor.fechaNacimiento,
       celular: valor.celular.trim(),
       correo: valor.correo.trim().toLowerCase(),

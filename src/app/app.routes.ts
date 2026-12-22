@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from './core/guards/auth.guard';
+import { soloVisitantes } from './core/guards/solo-visitantes.guard';
 
 export const routes: Routes = [
   {
@@ -38,11 +39,13 @@ export const routes: Routes = [
       },
       {
         path: 'login',
+        canActivate: [soloVisitantes],
         loadComponent: () => import('./features/auth/components/login/login.component').then(m => m.LoginComponent),
         data: { skipPrerender: true }
       },
       {
         path: 'registro',
+        canActivate: [soloVisitantes],
         loadComponent: () => import('./features/viaje-cliente/registro/registro-viajero.component').then(m => m.RegistroViajeroComponent)
       },
       {
@@ -70,6 +73,7 @@ export const routes: Routes = [
         canActivate: [AuthGuard],
         data: { roles: ['ADMIN', 'AGENT'] },
         children: [
+          { path: '', pathMatch: 'full', redirectTo: 'viajes' },
           {
             path: 'viajes',
             loadComponent: () => import('./features/trips-admin/components/trips-admin.component').then(m => m.TripsAdminComponent),

@@ -1,0 +1,19 @@
+@if (solicitudes().length > 0) {
+  <h2>Cambios solicitados por viajeros ({{ solicitudes().length }})</h2>
+  @for (solicitud of solicitudes(); track solicitud.id) {
+    <article class="tarjeta">
+      <p><strong>{{ solicitud.persona }}</strong> <span class="nota">Titular: {{ solicitud.titular }} · {{ solicitud.fecha }}</span></p>
+      @if (solicitud.comentario) { <p class="nota">“{{ solicitud.comentario }}”</p> }
+      <ul class="cambios">
+        @for (cambio of solicitud.cambios; track cambio.campo) {
+          <li><strong>{{ etiquetas[cambio.campo] || cambio.campo }}</strong>: {{ cambio.anterior || 'vacío' }} → {{ cambio.nuevo || 'vacío' }}</li>
+        }
+      </ul>
+      <label><span>Respuesta para el viajero (opcional)</span><input #respuesta maxlength="500"></label>
+      <div class="botones">
+        <button type="button" class="principal" [disabled]="ocupado()" (click)="resolver(solicitud, true, respuesta.value)">Aplicar cambio</button>
+        <button type="button" class="secundario" [disabled]="ocupado()" (click)="resolver(solicitud, false, respuesta.value)">Rechazar</button>
+      </div>
+    </article>
+  }
+}

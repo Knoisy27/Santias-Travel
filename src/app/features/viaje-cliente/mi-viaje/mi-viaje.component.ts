@@ -12,15 +12,19 @@ import {
   pesos,
   TIPOS_DOCUMENTO,
   ViajeDetalle,
-  ViajeResumen
+  ViajeResumen,
+  formatoDocumento,
+  mensajeFormatoDocumento,
+  normalizarDocumento
 } from '../viaje-cliente.models';
 import { mensajeError, ViajeClienteService } from '../viaje-cliente.service';
+import { MisDatosComponent } from '../datos/mis-datos.component';
 
 @Component({
   selector: 'app-mi-viaje',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, MatSnackBarModule, NgTemplateOutlet],
+  imports: [ReactiveFormsModule, RouterLink, MatSnackBarModule, NgTemplateOutlet, MisDatosComponent],
   templateUrl: './mi-viaje.component.html',
   styleUrl: './mi-viaje.component.scss'
 })
@@ -49,7 +53,7 @@ export class MiViajeComponent {
     nombres: ['', [Validators.required, Validators.maxLength(100)]],
     apellidos: ['', [Validators.required, Validators.maxLength(100)]],
     tipoDocumento: ['', Validators.required],
-    numeroDocumento: ['', [Validators.required, Validators.maxLength(30)]],
+    numeroDocumento: ['', [Validators.required, Validators.maxLength(30), formatoDocumento]],
     pasaporte: ['', [Validators.maxLength(30)]],
     fechaNacimiento: ['', Validators.required],
     celular: ['', [Validators.required, Validators.maxLength(20)]],
@@ -58,6 +62,9 @@ export class MiViajeComponent {
 
   constructor() {
     inject(Title).setTitle('Mi viaje | Santias Travel');
+    this.form.controls.tipoDocumento.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.form.controls.numeroDocumento.updateValueAndValidity());
     this.viajeService.mios().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (lista) => {
         this.viajes.set(lista);
@@ -128,6 +135,9 @@ export class MiViajeComponent {
     if (campo === 'tipoDocumento') {
       return 'Elige el tipo de documento';
     }
+    if (campo === 'numeroDocumento' && control.hasError('formato')) {
+      return mensajeFormatoDocumento(this.form.controls.tipoDocumento.value);
+    }
     return 'Este campo es obligatorio';
   }
 
@@ -194,7 +204,7 @@ export class MiViajeComponent {
       nombres: valor.nombres.trim(),
       apellidos: valor.apellidos.trim(),
       tipoDocumento: valor.tipoDocumento,
-      numeroDocumento: valor.numeroDocumento.trim(),
+      numeroDocumento: normalizarDocumento(valor.numeroDocumento),
       pasaporte: valor.pasaporte.trim(),
       fechaNacimiento: valor.fechaNacimiento,
       celular: valor.celular.trim(),

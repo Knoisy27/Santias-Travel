@@ -102,3 +102,73 @@
         width: 100%;
       }
 }
+
+.lista-aviso {
+  margin-top: 1.5rem;
+  color: #6c757d;
+}
+
+.lista-error {
+  color: #b91c1c;
+}
+
+.enlace {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #2563eb;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+.lista-viajes {
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.fila-viaje {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.85rem 1rem;
+  border: 1px solid #e9ecef;
+  border-radius: 10px;
+  background: #fbfcfd;
+}
+
+.fila-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.fila-nombre {
+  font-weight: 600;
+  color: #2c3e50;
+}
+
+.fila-detalle {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  font-size: 0.95rem;
+}
+
+.fila-agotado {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.fila-acciones {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}

@@ -433,3 +433,9 @@ html { height: 100%; }
     margin: 0;
   }
 }
+
+// Tailwind (preflight) pone borde a todos los elementos y Material dibuja una raya vertical
+// al final de la etiqueta en los campos "outline". Se quita solo ese borde.
+.mat-mdc-form-field .mdc-notched-outline__notch {
+  border-right-style: none;
+}

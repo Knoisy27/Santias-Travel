@@ -189,3 +189,20 @@ button {
     margin-top: 12px;
   }
 }
+
+.logo {
+  width: 112px;
+  height: auto;
+  align-self: center;
+}
+
+.agencia {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .membrete {
+    flex-wrap: wrap;
+  }
+}

@@ -41,16 +41,18 @@ export const AuthInterceptor: HttpInterceptorFn = (req, next) => {
           // next() emite antes el evento "enviado": hay que esperar la respuesta con la cookie nueva
           filter(evento => evento instanceof HttpResponse),
           take(1),
+          // Dentro de la renovación compartida: se ejecuta una sola vez y antes de que se limpie el estado
+          catchError(fallo => {
+            sesionExpirada(injector, req.url);
+            return throwError(() => fallo);
+          }),
           finalize(() => { renovando = null; }),
           shareReplay(1)
         );
       }
 
       return renovando.pipe(
-        catchError(() => {
-          sesionExpirada(injector, req.url);
-          return throwError(() => error);
-        }),
+        catchError(() => throwError(() => error)),
         switchMap(() => next(preparar(req.clone({
           context: req.context.set(REINTENTO_SESION, true)
         }))))
@@ -79,9 +81,11 @@ function sesionExpirada(injector: Injector, url: string): void {
   const auth = injector.get(AuthService);
   const habiaSesion = auth.isAuthenticated();
   auth.logoutLocal();
-  // El chequeo de /auth/me al arrancar es silencioso: solo se avisa si había una sesión en uso
-  if (habiaSesion && !url.includes('/auth/me')) {
+  // En una página pública, el chequeo de /auth/me al arrancar es silencioso
+  const actual = typeof location === 'undefined' ? '' : location.pathname + location.search;
+  const paginaPrivada = /^\/(admin|mi-viaje)(\/|\?|$)/.test(actual);
+  if (habiaSesion && (paginaPrivada || !url.includes('/auth/me'))) {
     injector.get(NotificationService).error('Tu sesión ha expirado. Inicia sesión de nuevo.', 'Sesión expirada');
-    injector.get(Router).navigate(['/login']);
+    injector.get(Router).navigate(['/login'], paginaPrivada ? { queryParams: { returnUrl: actual } } : {});
   }
 }

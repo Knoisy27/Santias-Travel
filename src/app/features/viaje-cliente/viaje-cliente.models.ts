@@ -1,3 +1,5 @@
+import { AbstractControl, ValidationErrors } from '@angular/forms';
+
 export interface RegistroViajero {
   nombres: string;
   apellidos: string;
@@ -42,6 +44,7 @@ export interface ViajeResumen {
   firmado: boolean;
   fechaSalidaContratada: string;
   fechaRegresoContratada: string;
+  moneda: string;
 }
 
 export interface PersonaVista {
@@ -114,6 +117,25 @@ export interface ViajeDetalle {
   voucherVisible: boolean;
   firmado: boolean;
   firmadoEn: string | null;
+  contrato: DatosContrato;
+}
+
+export interface Cuota {
+  cantidad: number;
+  tipo: string;
+  valor: number;
+}
+
+export interface DatosContrato {
+  nombrePlan: string | null;
+  tarifa: string | null;
+  moneda: string | null;
+  incluye: string | null;
+  noIncluye: string | null;
+  /** Sencillas, dobles, triples, cuádruples, quíntuples y séxtuples. */
+  habitaciones: number[];
+  cuotas: Cuota[];
+  valorTotal: number;
 }
 
 export interface VoucherViaje {
@@ -141,9 +163,69 @@ export interface CrearViaje {
   asistenciaMedica: boolean;
   vueloIda: boolean;
   vueloRegreso: boolean;
-  acomodacion: string;
-  valorTotal: number;
+  contrato: DatosContrato;
 }
+
+export interface DatosPersona {
+  nombres: string;
+  apellidos: string;
+  tipoDocumento: string;
+  numeroDocumento: string;
+  pasaporte: string;
+  fechaNacimiento: string;
+  celular: string;
+  correo: string;
+}
+
+export interface PersonaFicha {
+  idAcompanante: number | null;
+  datos: DatosPersona;
+}
+
+export interface CampoCambiado {
+  campo: string;
+  anterior: string | null;
+  nuevo: string | null;
+}
+
+export interface CambioViajero extends CampoCambiado {
+  fecha: string;
+  autor: string;
+  persona: string;
+}
+
+export interface SolicitudCambio {
+  id: number;
+  idViajero: number;
+  titular: string;
+  persona: string;
+  fecha: string;
+  estado: 'PENDIENTE' | 'APLICADA' | 'RECHAZADA';
+  comentario: string | null;
+  respuesta: string | null;
+  cambios: CampoCambiado[];
+}
+
+export interface Ficha {
+  idViajero: number;
+  titular: PersonaFicha;
+  viajes: { idViaje: number; destino: string; fechaSalida: string; acompanantes: PersonaFicha[] }[];
+  cambios: CambioViajero[];
+  solicitudes: SolicitudCambio[];
+}
+
+export const ETIQUETAS_CAMPO: Record<string, string> = {
+  nombres: 'Nombres',
+  apellidos: 'Apellidos',
+  tipoDocumento: 'Tipo de documento',
+  numeroDocumento: 'Número de documento',
+  pasaporte: 'Pasaporte',
+  fechaNacimiento: 'Fecha de nacimiento',
+  celular: 'Celular',
+  correo: 'Correo'
+};
+
+export const HABITACIONES = ['Sencillas', 'Dobles', 'Triples', 'Cuádruples', 'Quíntuples', 'Séxtuples'];
 
 export const TIPOS_DOCUMENTO = [
   { value: 'CC', label: 'Cédula de ciudadanía' },
@@ -161,12 +243,6 @@ export const TIPOS_ALIMENTACION = [
   { value: 'DESAYUNO_CENA', label: 'Desayuno y cena' },
   { value: 'PENSION_SIN_BEBIDAS', label: 'Desayuno, almuerzo y cena sin bebidas' },
   { value: 'ALL_INCLUSIVE', label: 'Todo incluido' }
-];
-
-export const ACOMODACIONES = [
-  { value: 'SENCILLA', label: 'Sencilla' },
-  { value: 'DOBLE', label: 'Doble' },
-  { value: 'MULTIPLE', label: 'Múltiple' }
 ];
 
 export function fotosRequeridas(tipo: string): number {
@@ -195,15 +271,48 @@ export function describirCiclo(salida: string, regreso: string): string | null {
   return `${textoDias} y ${textoNoches}`;
 }
 
-export function pesos(valor: number): string {
+export function pesos(valor: number, moneda: string | null = 'COP'): string {
+  const divisa = moneda || 'COP';
   return new Intl.NumberFormat('es-CO', {
     style: 'currency',
-    currency: 'COP',
-    maximumFractionDigits: 0
+    currency: divisa,
+    minimumFractionDigits: divisa === 'COP' ? 0 : 2,
+    maximumFractionDigits: divisa === 'COP' ? 0 : 2
   }).format(valor);
 }
 
 export function fechaLarga(iso: string): string {
   const fecha = new Date(`${iso}T00:00:00`);
   return new Intl.DateTimeFormat('es-CO', { dateStyle: 'long' }).format(fecha);
+}
+
+const FORMATOS_DOCUMENTO: Record<string, RegExp> = {
+  CC: /^\d{5,10}$/,
+  CE: /^\d{3,10}$/,
+  TI: /^\d{7,11}$/,
+  RC: /^\d{7,11}$/,
+  PPT: /^\d{5,15}$/,
+  PASAPORTE: /^[A-Z0-9]{5,20}$/
+};
+
+/** Quita espacios, puntos y guiones; el back aplica la misma limpieza y el mismo formato. */
+export function normalizarDocumento(numero: string): string {
+  return (numero ?? '').trim().replace(/[\s.\-]/g, '').toUpperCase();
+}
+
+export function mensajeFormatoDocumento(tipo: string): string {
+  return tipo === 'PASAPORTE'
+    ? 'El pasaporte solo lleva letras y números (5 a 20)'
+    : 'Escribe solo los dígitos del documento';
+}
+
+/** Valida el número contra el tipo elegido en el mismo formulario. */
+export function formatoDocumento(control: AbstractControl): ValidationErrors | null {
+  const tipo = control.parent?.get('tipoDocumento')?.value as string | undefined;
+  const valor = control.value as string;
+  const formato = tipo ? FORMATOS_DOCUMENTO[tipo] : undefined;
+  if (!formato || !valor) {
+    return null;
+  }
+  return formato.test(normalizarDocumento(valor)) ? null : { formato: true };
 }

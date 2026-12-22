@@ -1,3 +1,4 @@
+import { formatearPesos } from '../../../../shared/precio';
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, NgZone, signal, inject, HostListener, AfterViewInit, Inject, PLATFORM_ID, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
@@ -274,7 +275,7 @@ export class GroupTripsSliderComponent implements OnInit, AfterViewInit, OnDestr
 
   formatPrice(valor?: number): string {
     if (!valor) return '';
-    return `$${valor.toLocaleString('es-CO')}`;
+    return formatearPesos(valor);
   }
 
   formatearRangoFechas(fechaInicio?: string, fechaFin?: string): string {

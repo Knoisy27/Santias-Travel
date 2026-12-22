@@ -1,3 +1,4 @@
+import { formatearPesos } from '../../../../shared/precio';
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, NgZone, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -16,6 +17,7 @@ import { VIAJES_A_TU_MEDIDA_CONFIG } from '../../config/viajes-a-tu-medida.confi
   styleUrl: './viajes-a-tu-medida.component.scss'
 })
 export class ViajesATuMedidaComponent implements OnInit, OnDestroy {
+  readonly formatearPrecio = formatearPesos;
   viajes: ViajeIndividual[] = [];
   showMockTrip = true;
   private destroy$ = new Subject<void>();

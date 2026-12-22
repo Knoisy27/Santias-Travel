@@ -5,6 +5,10 @@ import { environment } from '../../../environments/environment';
 import {
   AcompananteVista,
   CrearViaje,
+  DatosContrato,
+  DatosPersona,
+  Ficha,
+  SolicitudCambio,
   RegistroViajero,
   ViajeDetalle,
   ViajeResumen,
@@ -103,6 +107,38 @@ export class ViajeClienteService {
       params,
       responseType: 'blob'
     });
+  }
+
+  actualizarContrato(id: number, datos: DatosContrato): Observable<ViajeDetalle> {
+    return this.http.put<ViajeDetalle>(`${this.base}/viajes-asignados/${id}/contrato`, datos);
+  }
+
+  ficha(idViajero: number): Observable<Ficha> {
+    return this.http.get<Ficha>(`${this.base}/viajeros/${idViajero}/ficha`);
+  }
+
+  editarPersona(idViajero: number, idAcompanante: number | null, datos: DatosPersona): Observable<Ficha> {
+    let params = new HttpParams();
+    if (idAcompanante != null) {
+      params = params.set('idAcompanante', String(idAcompanante));
+    }
+    return this.http.put<Ficha>(`${this.base}/viajeros/${idViajero}/datos`, datos, { params });
+  }
+
+  misDatos(): Observable<Ficha> {
+    return this.http.get<Ficha>(`${this.base}/mis-datos`);
+  }
+
+  solicitarCambio(idAcompanante: number | null, datos: DatosPersona, comentario: string | null): Observable<unknown> {
+    return this.http.post(`${this.base}/mis-datos/solicitudes`, { idAcompanante, datos, comentario });
+  }
+
+  solicitudesPendientes(): Observable<SolicitudCambio[]> {
+    return this.http.get<SolicitudCambio[]>(`${this.base}/solicitudes-cambio`);
+  }
+
+  resolverSolicitud(id: number, aprobar: boolean, respuesta: string | null): Observable<void> {
+    return this.http.post<void>(`${this.base}/solicitudes-cambio/${id}/resolver`, { aprobar, respuesta });
   }
 
   private formulario(datos: RegistroViajero, frente: File, reverso: File | null): FormData {
